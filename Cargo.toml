@@ -1,0 +1,27 @@
+[package]
+name = "tty-fx"
+version = "0.1.0"
+edition = "2024"
+description = "Terminal ASCII player for video, GIFs, images, and built-in visual effects"
+license = "MIT"
+readme = "README.md"
+keywords = ["cli", "ascii", "terminal", "video", "animation"]
+categories = ["command-line-utilities", "multimedia::video"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+dirs = "6"
+fontdue = "0.9"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+ureq = { version = "3", features = ["json"] }
+zbus = "5"
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1

@@ -1,0 +1,273 @@
+.TH TTY-FX 1 "2026-12-08" "tty-fx 0.1.0" "User Commands"
+.SH NAME
+tty-fx \- terminal ASCII player for video, GIFs, images, visual scenes, and synced song lyrics
+.SH SYNOPSIS
+.B tty-fx
+[\fIOPTIONS\fR] [\fIFILE\fR | \fIURL\fR | \fISCENE\fR]
+.br
+.B tty-fx
+[\fIOPTIONS\fR]
+.B echotype
+[\fIFILE.lrc\fR | \fITEXT\fR]
+.br
+.B tty-fx
+[\fIOPTIONS\fR]
+.B text
+[\fIEFFECT\fR] [\fITEXT\fR | \fIFILE\fR]
+.br
+.B tty-fx
+[\fIOPTIONS\fR]
+.B clock
+.br
+.B tty-fx
+[\fIOPTIONS\fR]
+.B audio
+.SH DESCRIPTION
+.B tty-fx
+renders video files, animated GIFs, static images, and built-in procedural scenes directly in the terminal.
+Color depth adapts automatically to the terminal (truecolor, 256-color, 16-color ANSI, or monochrome when
+.B NO_COLOR
+is set or on dumb terminals). Use
+.B \-\-mono
+for classic black-and-white ASCII.
+.PP
+Images and GIFs are decoded natively in Rust. Video formats (mp4, webm, mkv, mov, avi) stream through
+.BR ffmpeg (1).
+.PP
+The
+.B echotype
+mode displays one karaoke line at a time, wrapped to fit the terminal width and highlighted smoothly in sync with playback. With no extra arguments, it talks directly to active media players over D-Bus (MPRIS2) and fetches synced LRC lyrics from lrclib.net with no external tools required. By default it uses the terminal's native foreground colors to match the system theme. You can also pass a local
+.I .lrc
+file, a plain string, or pipe text through standard input.
+.PP
+The
+.B text
+mode animates arbitrary text, files, or piped ASCII art in a loop with color themes or custom hex gradients. Available effects:
+.BR decrypt ,
+.BR beams ,
+.BR rain ,
+.BR matrix ,
+.BR scatter ,
+.BR slide ,
+.BR waves ,
+.BR burn ,
+.BR type .
+Short text is rendered automatically with a large TrueType font over 2x4 Braille, while multi-line ASCII art is kept verbatim. Pass
+.B \-\-raw
+for plain terminal characters,
+.B \-\-big
+to force large text, or
+.B \-\-once
+to exit after a single cycle.
+.PP
+The
+.B clock
+mode shows a large tabular TrueType Braille digital clock with the local date, supporting themes, hex gradients, and
+.BR \-\-clean .
+.PP
+The
+.B audio
+mode (aliases:
+.BR cava ,
+.BR viz )
+captures system audio via PipeWire
+.RB ( pw\-record )
+or PulseAudio
+.RB ( parec )
+and renders a real-time FFT spectrum visualizer in Braille dots (plus thin, mirror, and solid block styles via
+.BR m )
+with auto-gain and gravity decay.
+.SH SCENES
+Built-in procedural animations:
+.BR fire ,
+.BR plasma ,
+.BR waves ,
+.BR rain ,
+.BR snow ,
+.BR matrix ,
+.BR stars ,
+.BR donut ,
+.BR cube .
+.PP
+Running
+.B tty-fx
+with no target starts the default scene from the config file (or
+.B fire
+if no config exists).
+.SH OPTIONS
+.TP
+.BR \-c ", " \-\-color
+Force colored output (auto-detected from the terminal by default).
+.TP
+.B \-\-mono
+Force classic monochrome ASCII output.
+.TP
+.BI \-\-color\-mode " MODE"
+Override terminal color depth:
+.BR auto ,
+.BR truecolor ,
+.BR 256 ,
+.BR 16 ,
+or
+.BR mono .
+.TP
+.BR \-m ", " \-\-charset " " \fISTYLE\fR
+Character style:
+.BR ascii ,
+.BR dense ,
+.BR blocks ,
+or
+.BR braille .
+.TP
+.BI \-\-chars " STRING"
+Custom character ramp ordered from dark to bright (at least 2 characters).
+.TP
+.BR \-t ", " \-\-theme " " \fITHEME\fR
+Apply a built-in gradient palette:
+.BR gruvbox ,
+.BR catppuccin ,
+.BR nord ,
+.BR amber ,
+.BR phosphor ,
+.BR fire ,
+.BR ocean .
+.TP
+.BR \-g ", " \-\-gradient " " \fIHEX,...\fR
+Custom comma-separated hex gradient (for example,
+.IR "#ff2200,#ffee00" ).
+A single hex color builds a monochrome tint ramp.
+.TP
+.BR \-f ", " \-\-fps " " \fIN\fR
+Target frame rate (1 to 120, default 30).
+.TP
+.BR \-i ", " \-\-invert
+Invert luminance mapping.
+.TP
+.B \-\-fill
+Crop media to fill the entire terminal without black bars.
+.TP
+.B \-\-once
+Play a video or GIF once and exit instead of looping.
+.TP
+.BI \-\-player " NAME"
+Select a specific MPRIS player for
+.B echotype
+(for example,
+.I spotify
+or
+.IR firefox ).
+.TP
+.BI \-\-speed " CPS"
+Typing speed in characters per second for
+.B echotype
+(default 28).
+.TP
+.B \-\-clean
+Hide the track title and playback timer in
+.BR echotype .
+.TP
+.B \-\-big
+Force large TrueType font rendering in
+.B text
+mode.
+.TP
+.B \-\-raw
+Keep plain terminal characters without enlarging in
+.B text
+mode.
+.TP
+.BI \-\-font " PATH"
+Path to a TTF/OTF font for
+.B echotype
+and
+.B text
+(defaults to the system sans-serif font).
+.TP
+.BI \-\-source " NAME"
+Audio capture source or PipeWire target for
+.B audio
+mode (defaults to the system output monitor).
+.TP
+.B \-\-list
+Print available scenes, themes, and render modes.
+.TP
+.B \-\-init\-config
+Write a starter config file to
+.IR ~/.config/tty-fx/config.toml .
+.SH KEYS
+.TP
+.BR q ", " Esc ", " Ctrl+C
+Quit.
+.TP
+.B Space
+Pause or resume playback (scenes, media, local LRC).
+.TP
+.B c
+Toggle color output.
+.TP
+.B m
+Cycle render style (ascii, dense, blocks, braille).
+.TP
+.B i
+Invert brightness.
+.TP
+.BR Left ", " Right ", " 1..9
+Switch between built-in scenes or text effects.
+.TP
+.BR b ", " r
+Toggle big TTF rendering or restart the animation in
+.B text
+mode.
+.TP
+.BR s ", " d ", " f ", " b
+Toggle seconds, date, 12h/24h format, and colon blink in
+.B clock
+mode.
+.TP
+.BR + ", " \-
+Shift lyric timing offset by 0.25 seconds in
+.B echotype
+or adjust gain in
+.BR audio .
+.SH FILES
+.TP
+.I ~/.config/tty-fx/config.toml
+User configuration file (also respects
+.BR XDG_CONFIG_HOME ).
+.SH EXAMPLES
+.TP
+Play a video in classic monochrome ASCII:
+.B tty-fx clip.mp4
+.TP
+Play a GIF in color using half-blocks:
+.B tty-fx -c -m blocks dance.gif
+.TP
+Run DOOM-style fire with the amber CRT theme:
+.B tty-fx fire -t amber
+.TP
+Show synced karaoke lyrics for the currently playing track:
+.B tty-fx echotype -t catppuccin
+.TP
+Type out text from a pipe:
+.B echo "hello terminal" | tty-fx echotype --speed 20
+.TP
+Animate text with laser beams and a gradient:
+.B tty-fx text beams "tty-fx" -g "#ff0080,#00ffff"
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+Disables color output when set, unless
+.BR \-\-color ,
+.BR \-\-theme ,
+or
+.B \-\-gradient
+is passed explicitly.
+.TP
+.BR COLORTERM ", " TERM
+Used by
+.B \-\-color\-mode auto
+to detect truecolor, 256-color, or 16-color terminals.
+.SH AUTHOR
+tty-fx contributors.
+.SH LICENSE
+MIT License.

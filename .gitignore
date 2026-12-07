@@ -1,0 +1,5 @@
+/target
+*.pkg.tar.zst
+src/*
+!src/*.rs
+pkg/
