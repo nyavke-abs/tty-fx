@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and upload (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package tarball
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          PKG="tty-fx-${TAG}-x86_64-linux"
+          mkdir -p "dist/${PKG}"
+          cp target/release/tty-fx "dist/${PKG}/"
+          cp LICENSE README.md "dist/${PKG}/"
+          cp -r man "dist/${PKG}/"
+          tar -C dist -czf "dist/${PKG}.tar.gz" "${PKG}"
+          (cd dist && sha256sum "${PKG}.tar.gz" > "${PKG}.tar.gz.sha256")
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          PKG="tty-fx-${TAG}-x86_64-linux"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "dist/${PKG}.tar.gz" "dist/${PKG}.tar.gz.sha256" --clobber
+          else
+            gh release create "${TAG}" "dist/${PKG}.tar.gz" "dist/${PKG}.tar.gz.sha256" \
+              --title "tty-fx ${TAG}" \
+              --generate-notes
+          fi

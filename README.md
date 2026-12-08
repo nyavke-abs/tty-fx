@@ -1,24 +1,26 @@
 # tty-fx
 
-Терминальный плеер и набор визуальных режимов на Rust: видео, гифки, картинки, процедурные сцены, текстовые эффекты, часы, караоке-субтитры текущей песни и аудиовизуализатор в стиле `cava`.
+English | [Русский](README.ru.md)
 
-Без флагов темы и градиента программа подстраивается под родную палитру терминала и автоматически определяет глубину цвета (truecolor, 256, 16 цветов или ч/б при `NO_COLOR`). Для классического ч/б ASCII есть флаг `--mono`.
+Single-binary Rust terminal tool for video, GIFs, images, procedural ASCII scenes, animated text effects, a digital clock, live synced karaoke lyrics, and a `cava`-style audio visualizer.
 
-## Как выглядит
+Without `-t` or `-g`, `tty-fx` inherits your terminal's native foreground palette and adapts color depth automatically (truecolor, 256-color, 16-color ANSI, or monochrome when `NO_COLOR` is set). Pass `--mono` for classic black-and-white ASCII.
 
-| Текстовые эффекты (`text`) | Часы (`clock`) |
+## Demos
+
+| Text effects (`text`) | Clock (`clock`) |
 | :---: | :---: |
-| ![Текстовые эффекты tty-fx](assets/text.gif) | ![Часы tty-fx](assets/clock.gif) |
+| ![tty-fx text waves demo](assets/text.gif) | ![tty-fx clock demo](assets/clock.gif) |
 
-| Караоке-субтитры (`echotype`) | Встроенные сцены (`donut`) |
+| Synced lyrics (`echotype`) | Built-in scenes (`donut`) |
 | :---: | :---: |
-| ![Караоке echotype](assets/echotype.gif) | ![Сцена donut](assets/scenes.gif) |
+| ![tty-fx echotype demo](assets/echotype.gif) | ![tty-fx donut demo](assets/scenes.gif) |
 
-## Режимы работы
+## Modes
 
-### Видео, гифки и картинки
+### Video, GIFs, and images
 
-Принимает локальные файлы и прямые ссылки по HTTP/HTTPS. Картинки (`png`, `jpg`, `webp`, `bmp`) и гифки декодируются внутри бинарника, для видео (`mp4`, `webm`, `mkv`, `mov`, `avi`) вызывается системный `ffmpeg`.
+Accepts local files and direct HTTP/HTTPS URLs. Images (`png`, `jpg`, `webp`, `bmp`) and GIFs decode natively in Rust; video formats (`mp4`, `webm`, `mkv`, `mov`, `avi`) stream through system `ffmpeg`.
 
 ```sh
 tty-fx photo.png -m braille
@@ -29,47 +31,47 @@ tty-fx --mono clip.mp4
 tty-fx --fill --once video.webm
 ```
 
-Наборы символов для картинок, гифок, видео и сцен задаются флагом `-m` или переключаются прямо во время просмотра клавишей `m`: `ascii`, `dense`, `blocks` (полублоки), `braille` (точки Брайля 2x4). Можно передать свою строку символов от тёмного к светлому через `--chars " .:-=+*#%@"`.
+Set the character style with `-m` or press `m` while viewing: `ascii`, `dense`, `blocks` (half-blocks), or `braille` (2x4 Braille dots). You can also supply your own dark-to-bright ramp with `--chars " .:-=+*#%@"`.
 
-### Встроенные сцены
+### Procedural scenes
 
-Доступно 9 процедурных анимаций: `fire`, `plasma`, `waves`, `rain`, `snow`, `matrix`, `stars`, `donut`, `cube`. Запуск `tty-fx` без аргументов открывает сцену из конфига (или `fire`, если конфига нет).
+Nine built-in animations: `fire`, `plasma`, `waves`, `rain`, `snow`, `matrix`, `stars`, `donut`, `cube`. Running `tty-fx` with no arguments opens the default scene from your config (or `fire`).
 
 ```sh
 tty-fx fire
-tty-fx donut -t amber
+tty-fx donut --mono
 tty-fx plasma -g "#ff2200,#ffee00"
 ```
 
-### Текстовые эффекты (`text`)
+### Text effects (`text`)
 
-Режим в духе `ttfx` / TerminalTextEffects. Анимирует строку, файл или ASCII-арт из `stdin` в цикле (флаг `--once` проигрывает один цикл и выходит).
+Looping terminal text animations inspired by `ttfx` / TerminalTextEffects. Reads a string, a text file, or ASCII art from `stdin`. Pass `--once` to exit after one cycle.
 
-Доступно 9 эффектов: `decrypt`, `beams`, `rain`, `matrix`, `scatter`, `slide`, `waves`, `burn`, `type`. Если эффект не указан, запускается `decrypt`. Короткий текст (от одной до трёх строк) автоматически рисуется крупным системным TTF-шрифтом через Брайль, а многострочный ASCII-арт остаётся в исходных символах. Поведение можно переопределить флагами `--big` и `--raw`.
+Nine effects are built in: `decrypt`, `beams`, `rain`, `matrix`, `scatter`, `slide`, `waves`, `burn`, `type`. If you omit the effect name, it defaults to `decrypt`. Short text (1 to 3 lines) renders automatically with a large system TrueType font over 2x4 Braille, while multi-line ASCII art stays verbatim. Override with `--big` or `--raw`.
 
 ```sh
+tty-fx text waves "nyavke"
 tty-fx text beams "tty-fx" -t catppuccin
-tty-fx text decrypt "Привет мир" -g "#ff0080,#00ffff"
-tty-fx text scatter "nyavke"
+tty-fx text decrypt "Hello world" -g "#ff0080,#00ffff"
 cat banner.txt | tty-fx text rain -t phosphor
 ```
 
-### Караоке-субтитры (`echotype`)
+### Synced karaoke lyrics (`echotype`)
 
-Показывает текущую строку песни крупным TTF-шрифтом через Брайль с плавной заливкой. Длинные фразы разбиваются на статичные страницы без бегущей строки, чтобы точки Брайля не рябили.
+Renders the active lyric line in large TrueType Braille with a smooth karaoke sweep. Long lines split into static pages instead of scrolling horizontally so Braille dots don't shimmer.
 
-Без аргументов `echotype` сам читает активный медиаплеер через сессионный D-Bus (MPRIS2) и ищет синхронизированный текст на `lrclib.net` без `playerctl` и `curl`. Работают локальные `.lrc` (включая пословные теги `<mm:ss.xx>`), обычный текст и ввод через `stdin`.
+With no arguments, `echotype` talks directly to active Linux media players over session D-Bus (MPRIS2) and fetches synced lyrics from `lrclib.net` without `playerctl` or `curl`. Local `.lrc` files (including Enhanced LRC `<mm:ss.xx>` word tags), plain text, and `stdin` work offline.
 
 ```sh
 tty-fx echotype
 tty-fx echotype --player spotify -t nord
 tty-fx echotype song.lrc --clean
-echo "привет, терминал" | tty-fx echotype --speed 20
+echo "hello terminal" | tty-fx echotype --speed 20
 ```
 
-### Часы (`clock`)
+### Clock (`clock`)
 
-Крупные цифровые часы тем же TTF-шрифтом через Брайль, с фиксированной шириной цифр (строка не дёргается при смене секунд) и датой внизу. Язык даты выбирается сам по системной локали (`LC_ALL`, `LC_TIME`, `LANG`).
+Large TrueType Braille digital clock with fixed-width digit slots (so the layout doesn't jitter as seconds tick) and a local date line underneath. Weekday and month names follow your system locale (`LC_ALL`, `LC_TIME`, `LANG`).
 
 ```sh
 tty-fx clock
@@ -77,11 +79,11 @@ tty-fx clock -t nord
 tty-fx clock --clean
 ```
 
-### Аудиовизуализатор (`audio`)
+### Audio visualizer (`audio`)
 
-Спектральный анализатор в стиле `cava` (алиасы `cava` и `viz`). Захватывает системный звук через PipeWire (`pw-record`, автоматически следует за сменой устройства вывода) или PulseAudio (`parec` с определением монитора через `pactl`). Спектр считается собственным FFT на 2048 сэмплов с автоусилением и плавным спадом на 60 FPS по умолчанию.
+Real-time FFT spectrum analyzer in the style of `cava` (aliases `cava` and `viz`). Captures system output via native PipeWire (`pw-record`, follows sink changes automatically) or PulseAudio (`parec` + `pactl`). Runs a 2048-sample radix-2 FFT with auto-gain and gravity decay at 60 FPS by default.
 
-По умолчанию полосы рисуются точками Брайля в одном стиле с часами, текстом и караоке.
+Bars render in Braille dots by default to match `clock`, `text`, and `echotype`. Press `m` to cycle `dots`, `thin`, `mirror`, and solid `blocks`.
 
 ```sh
 tty-fx audio
@@ -89,56 +91,56 @@ tty-fx cava -t ocean
 tty-fx audio --source alsa_output.pci.analog-stereo.monitor
 ```
 
-## Цвета и палитры
+## Colors and themes
 
-Без флагов `-t` и `-g` режимы `text`, `clock`, `audio` и `echotype` используют родные цвета терминала, поэтому читаются на тёмных и светлых темах.
+Without `-t` or `-g`, `text`, `clock`, `audio`, and `echotype` use your terminal's native foreground and dim attributes, so they work on both dark and light themes.
 
-Готовые темы (`-t`): `gruvbox`, `catppuccin`, `nord`, `amber`, `phosphor`, `fire`, `ocean`.
+Built-in themes (`-t`): `gruvbox`, `catppuccin`, `nord`, `amber`, `phosphor`, `fire`, `ocean`.
 
-Свой градиент задаётся списком hex-цветов через запятую (`-g "#ff2200,#ffee00"`). Если указать один цвет (`-g "#ff5500"`), строится монохромный оттенок от тени к свету.
+Custom gradients take a comma-separated hex list (`-g "#ff2200,#ffee00"`). Passing a single hex color (`-g "#ff5500"`) builds a monochrome tint ramp.
 
-## Параметры командной строки
+## CLI options
 
-| Флаг | Назначение |
+| Flag | Description |
 | --- | --- |
-| `-c`, `--color` | Принудительно включить цвет |
-| `--mono` | Классический ч/б режим |
-| `--color-mode <MODE>` | Глубина цвета: `auto`, `truecolor`, `256`, `16`, `mono` |
-| `-m`, `--charset <STYLE>` | Символы для медиа и сцен: `ascii`, `dense`, `blocks`, `braille` |
-| `--chars <CHARS>` | Своя строка символов от тёмного к светлому (минимум 2) |
-| `-t`, `--theme <THEME>` | Готовая градиентная палитра |
-| `-g`, `--gradient <HEX,...>` | Свой градиент из hex-цветов через запятую |
-| `-f`, `--fps <N>` | Частота кадров от 1 до 120 (30 по умолчанию, 60 в `audio`) |
-| `-i`, `--invert` | Инвертировать яркость |
-| `--fill` | Заполнить весь терминал без чёрных полос |
-| `--once` | Проиграть медиа или `text` один раз и выйти |
-| `--player <NAME>` | Выбрать конкретный MPRIS-плеер в `echotype` |
-| `--speed <CPS>` | Скорость печати в `echotype` для обычного текста (по умолчанию 28) |
-| `--clean` | Убрать заголовок, дату и таймер в `echotype` и `clock` |
-| `--big` | Принудительно рисовать текст крупным шрифтом в `text` |
-| `--raw` | Оставить обычные символы терминала в `text` |
-| `--font <PATH>` | Путь к своему TTF/OTF-шрифту для `echotype`, `clock` и `text` |
-| `--source <NAME>` | Источник звука или цель PipeWire для `audio` |
-| `--list` | Показать список сцен, тем, режимов и текстовых эффектов |
-| `--init-config` | Создать стартовый файл настроек |
+| `-c`, `--color` | Force colored output |
+| `--mono` | Classic monochrome mode |
+| `--color-mode <MODE>` | Color depth: `auto`, `truecolor`, `256`, `16`, `mono` |
+| `-m`, `--charset <STYLE>` | Style for media and scenes: `ascii`, `dense`, `blocks`, `braille` |
+| `--chars <CHARS>` | Custom dark-to-bright character ramp (at least 2 characters) |
+| `-t`, `--theme <THEME>` | Built-in gradient theme |
+| `-g`, `--gradient <HEX,...>` | Custom comma-separated hex gradient |
+| `-f`, `--fps <N>` | Frame rate from 1 to 120 (default 30, 60 in `audio`) |
+| `-i`, `--invert` | Invert brightness |
+| `--fill` | Crop media to fill the whole terminal without black bars |
+| `--once` | Play media or `text` once and exit |
+| `--player <NAME>` | Target MPRIS player for `echotype` |
+| `--speed <CPS>` | Typing speed for plain text in `echotype` (default 28) |
+| `--clean` | Hide header, date, and timer in `echotype` and `clock` |
+| `--big` | Force large TrueType rendering in `text` |
+| `--raw` | Keep plain terminal characters in `text` |
+| `--font <PATH>` | Custom TTF/OTF font for `echotype`, `clock`, and `text` |
+| `--source <NAME>` | Audio source or PipeWire target for `audio` |
+| `--list` | List scenes, themes, modes, and text effects |
+| `--init-config` | Write a starter config file |
 
-## Управление с клавиатуры
+## Keybindings
 
-Общие клавиши:
-- `q`, `Esc`, `Ctrl+C`: выход
-- `Space`: пауза (сцены, медиа, `text`, `audio`, локальный `.lrc`)
-- `c`: переключить цвет и ч/б
+Global:
+- `q`, `Esc`, `Ctrl+C`: quit
+- `Space`: pause or resume (scenes, media, `text`, `audio`, local `.lrc`)
+- `c`: toggle color and monochrome
 
-По режимам:
-- Сцены и медиа: `m` (смена набора символов), `i` (инверсия яркости), `Left`/`Right` и `1`..`9` (переключение сцен)
-- `text`: `Left`/`Right` и `1`..`9` (смена эффекта), `b` (крупный шрифт или обычные символы), `r` (перезапуск анимации)
-- `echotype`: `+`/`-` (сдвиг тайминга на 0.25 с), `Left`/`Right` (перемотка локального `.lrc` на 5 с)
-- `clock`: `s` (секунды), `d` (дата), `f` (формат 12/24ч), `b` (мигание двоеточия)
-- `audio`: `m` (стиль: `dots`, `thin`, `mirror`, `blocks`), `+`/`-` или `Up`/`Down` (чувствительность)
+Mode-specific:
+- Scenes and media: `m` (cycle charset), `i` (invert brightness), `Left`/`Right` and `1`..`9` (switch scenes)
+- `text`: `Left`/`Right` and `1`..`9` (switch effects), `b` (toggle large TTF or raw text), `r` (restart animation)
+- `echotype`: `+`/`-` (shift timing by 0.25s), `Left`/`Right` (seek 5s in local `.lrc`)
+- `clock`: `s` (seconds), `d` (date), `f` (12h/24h format), `b` (colon blink)
+- `audio`: `m` (style: `dots`, `thin`, `mirror`, `blocks`), `+`/`-` or `Up`/`Down` (gain)
 
-## Конфигурация
+## Configuration
 
-Команда `tty-fx --init-config` создаёт `~/.config/tty-fx/config.toml` (учитывается `XDG_CONFIG_HOME`). Флаги командной строки перекрывают настройки из файла.
+Run `tty-fx --init-config` to create `~/.config/tty-fx/config.toml` (respects `XDG_CONFIG_HOME`). CLI flags override config values.
 
 ```toml
 default = "fire"
@@ -154,11 +156,15 @@ fill = false
 # font = "/usr/share/fonts/TTF/OpenSans-Bold.ttf"
 ```
 
-## Установка
+## Installation
 
-### Из исходников
+### Prebuilt binary
 
-Понадобится Rust (toolchain 2024). Скрипт соберёт release-бинарник и поставит его вместе с английской и русской страницами `man`:
+Prebuilt Linux `x86_64` tarballs are published on the [Releases](https://github.com/nyavke-abs/tty-fx/releases) page. Extract the archive and place `tty-fx` in a directory on your `PATH` (for example, `~/.local/bin`).
+
+### From source
+
+Requires Rust (2024 edition) and `cmake`. The install script builds the release binary and installs both English and Russian `man` pages:
 
 ```sh
 git clone https://github.com/nyavke-abs/tty-fx.git
@@ -166,13 +172,13 @@ cd tty-fx
 ./install.sh
 ```
 
-В домашний каталог без `sudo`:
+Install into `~/.local` without `sudo`:
 
 ```sh
 PREFIX="$HOME/.local" ./install.sh
 ```
 
-Через Cargo (без `man`-страниц):
+With Cargo (binary only, no `man` pages):
 
 ```sh
 cargo install --path .
@@ -180,31 +186,31 @@ cargo install --path .
 
 ### Arch Linux
 
-В корне репозитория лежит `PKGBUILD`. После сборки пакета `makepkg -si` поставит бинарник, `man`-страницы и лицензию.
+`PKGBUILD` and `.SRCINFO` are included in the repository root. Build and install with `makepkg -si`.
 
-После установки доступна справка:
+After installation, read the manual with:
 
 ```sh
 man tty-fx
-LANG=en_US.UTF-8 man tty-fx
+LANG=ru_RU.UTF-8 man tty-fx
 ```
 
-## Зависимости
+## Dependencies
 
-Сцены, картинки, гифки, `text`, `clock` и поиск субтитров в `echotype` работают внутри одного бинарника.
+Scenes, images, GIFs, `text`, `clock`, and `echotype` lyrics fetching run inside the single binary.
 
-Внешние программы нужны только для двух задач:
-- `ffmpeg` для воспроизведения видео (`mp4`, `webm`, `mkv`, `mov`, `avi`)
-- `pw-record` (PipeWire) или `parec` с `pactl` (PulseAudio) для аудиовизуализатора `audio`
+External binaries are only used for two optional features:
+- `ffmpeg` for video playback (`mp4`, `webm`, `mkv`, `mov`, `avi`)
+- `pw-record` (PipeWire) or `parec` with `pactl` (PulseAudio) for `audio`
 
-Для крупного текста программа ищет системный TTF-шрифт через `fc-match` и запасные пути (Arch, Debian, Ubuntu, Fedora, macOS). Если шрифт не найден, включается встроенный пиксельный 5x7.
+Large text discovers system TrueType fonts via `fc-match` and common paths (Arch, Debian, Ubuntu, Fedora, macOS), falling back to a built-in 5x7 pixel font when none is found.
 
-## Известные ограничения
+## Known limitations
 
-- Живые субтитры в `echotype` (MPRIS2) и захват системного звука в `audio` (PipeWire/PulseAudio) работают только на Linux.
-- Для рендера `clock`, `text`, `echotype` и `audio` нужен терминальный шрифт с поддержкой Брайля (в обычных десктопных Linux и Nerd Fonts он есть, в голой Linux TTY без консольного шрифта с Брайлем будут пустые квадраты).
-- База `lrclib.net` почти всегда отдаёт одну временную метку на всю строку, а не на каждое слово, поэтому при длинных паузах между словами без знаков препинания заливка внутри строки может немного опережать вокал.
+- Live player sync in `echotype` (MPRIS2) and system audio capture in `audio` (PipeWire/PulseAudio) are Linux-only.
+- Braille rendering in `clock`, `text`, `echotype`, and `audio` requires a terminal font with Braille glyphs (standard on desktop Linux and Nerd Fonts; bare Linux TTY consoles without a Braille font will show empty boxes).
+- `lrclib.net` usually provides line-level timestamps rather than word-level ones, so long silent pauses between words without punctuation can cause the highlight sweep to run slightly ahead of vocals.
 
-## Лицензия
+## License
 
-MIT, см. [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
