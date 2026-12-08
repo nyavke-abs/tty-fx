@@ -16,6 +16,45 @@ Without `-t` or `-g`, `tty-fx` inherits your terminal's native foreground palett
 | :---: | :---: |
 | ![tty-fx echotype demo](assets/echotype.gif) | ![tty-fx donut demo](assets/scenes.gif) |
 
+## Installation
+
+### Cargo (crates.io)
+
+```sh
+cargo install tty-fx
+```
+
+### Prebuilt binary
+
+Prebuilt Linux `x86_64` tarballs are available on the [Releases](https://github.com/nyavke-abs/tty-fx/releases) page. Extract the archive and place `tty-fx` in a directory on your `PATH` (for example, `~/.local/bin`).
+
+### From source
+
+Requires Rust (2024 edition) and `cmake`. The install script builds the release binary and installs both English and Russian `man` pages:
+
+```sh
+git clone https://github.com/nyavke-abs/tty-fx.git
+cd tty-fx
+./install.sh
+```
+
+Install into `~/.local` without `sudo`:
+
+```sh
+PREFIX="$HOME/.local" ./install.sh
+```
+
+### Arch Linux
+
+`PKGBUILD` and `.SRCINFO` are included in the repository root. Build and install with `makepkg -si`.
+
+After installation, read the manual with:
+
+```sh
+man tty-fx
+LANG=ru_RU.UTF-8 man tty-fx
+```
+
 ## Modes
 
 ### Video, GIFs, and images
@@ -154,51 +193,6 @@ fill = false
 # theme = "amber"
 # gradient = ["#282828", "#d79921", "#fbf1c7"]
 # font = "/usr/share/fonts/TTF/OpenSans-Bold.ttf"
-```
-
-## Installation
-
-### Prebuilt binary
-
-Prebuilt Linux `x86_64` tarballs are published on the [Releases](https://github.com/nyavke-abs/tty-fx/releases) page. Extract the archive and place `tty-fx` in a directory on your `PATH` (for example, `~/.local/bin`).
-
-### From source
-
-Requires Rust (2024 edition) and `cmake`. The install script builds the release binary and installs both English and Russian `man` pages:
-
-```sh
-git clone https://github.com/nyavke-abs/tty-fx.git
-cd tty-fx
-./install.sh
-```
-
-Install into `~/.local` without `sudo`:
-
-```sh
-PREFIX="$HOME/.local" ./install.sh
-```
-
-With Cargo (from crates.io, binary only):
-
-```sh
-cargo install tty-fx
-```
-
-Or from a local checkout:
-
-```sh
-cargo install --path .
-```
-
-### Arch Linux
-
-`PKGBUILD` and `.SRCINFO` are included in the repository root. Build and install with `makepkg -si`.
-
-After installation, read the manual with:
-
-```sh
-man tty-fx
-LANG=ru_RU.UTF-8 man tty-fx
 ```
 
 ## Dependencies

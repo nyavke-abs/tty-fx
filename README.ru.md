@@ -16,6 +16,45 @@
 | :---: | :---: |
 | ![Караоке echotype](assets/echotype.gif) | ![Сцена donut](assets/scenes.gif) |
 
+## Установка
+
+### Cargo (crates.io)
+
+```sh
+cargo install tty-fx
+```
+
+### Готовый бинарник
+
+Собранные архивы для Linux (`x86_64`) лежат в разделе [Releases](https://github.com/nyavke-abs/tty-fx/releases). Распакуй архив и положи `tty-fx` в каталог из `PATH` (например, `~/.local/bin`).
+
+### Из исходников
+
+Понадобятся Rust (toolchain 2024) и `cmake`. Скрипт соберёт release-бинарник и поставит его вместе с английской и русской страницами `man`:
+
+```sh
+git clone https://github.com/nyavke-abs/tty-fx.git
+cd tty-fx
+./install.sh
+```
+
+В домашний каталог без `sudo`:
+
+```sh
+PREFIX="$HOME/.local" ./install.sh
+```
+
+### Arch Linux
+
+В корне репозитория лежат `PKGBUILD` и `.SRCINFO`. Сборка и установка пакета выполняются командой `makepkg -si`.
+
+После установки доступна справка:
+
+```sh
+man tty-fx
+LANG=en_US.UTF-8 man tty-fx
+```
+
 ## Режимы работы
 
 ### Видео, гифки и картинки
@@ -154,51 +193,6 @@ fill = false
 # theme = "amber"
 # gradient = ["#282828", "#d79921", "#fbf1c7"]
 # font = "/usr/share/fonts/TTF/OpenSans-Bold.ttf"
-```
-
-## Установка
-
-### Готовый бинарник
-
-Собранные архивы для Linux (`x86_64`) публикуются в разделе [Releases](https://github.com/nyavke-abs/tty-fx/releases). Достаточно распаковать архив и положить `tty-fx` в каталог из `PATH` (например, `~/.local/bin`).
-
-### Из исходников
-
-Понадобится Rust (toolchain 2024) и `cmake`. Скрипт соберёт release-бинарник и поставит его вместе с английской и русской страницами `man`:
-
-```sh
-git clone https://github.com/nyavke-abs/tty-fx.git
-cd tty-fx
-./install.sh
-```
-
-В домашний каталог без `sudo`:
-
-```sh
-PREFIX="$HOME/.local" ./install.sh
-```
-
-Через Cargo из crates.io (только бинарник, без `man`-страниц):
-
-```sh
-cargo install tty-fx
-```
-
-Или из локальной копии:
-
-```sh
-cargo install --path .
-```
-
-### Arch Linux
-
-В корне репозитория лежат `PKGBUILD` и `.SRCINFO`. После сборки пакета `makepkg -si` поставит бинарник, `man`-страницы и лицензию.
-
-После установки доступна справка:
-
-```sh
-man tty-fx
-LANG=en_US.UTF-8 man tty-fx
 ```
 
 ## Зависимости
