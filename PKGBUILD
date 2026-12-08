@@ -1,12 +1,19 @@
 pkgname=tty-fx
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="Terminal ASCII player for video, GIFs, images, built-in scenes, and synced karaoke lyrics"
+pkgdesc="Terminal ASCII player for video, GIFs, scenes, audio visualizer, clock, text effects, and karaoke lyrics"
 arch=('x86_64' 'aarch64')
 url="https://github.com/nyavke-abs/tty-fx"
 license=('MIT')
-depends=('gcc-libs' 'ffmpeg')
-makedepends=('cargo')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo' 'cmake')
+optdepends=(
+    'ffmpeg: video playback (mp4, webm, mkv)'
+    'pipewire: system audio capture for audio mode (pw-record)'
+    'libpulse: PulseAudio capture fallback for audio mode (parec)'
+    'fontconfig: automatic system TrueType font lookup'
+)
+options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
