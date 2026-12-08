@@ -178,7 +178,13 @@ Install into `~/.local` without `sudo`:
 PREFIX="$HOME/.local" ./install.sh
 ```
 
-With Cargo (binary only, no `man` pages):
+With Cargo (from crates.io, binary only):
+
+```sh
+cargo install tty-fx
+```
+
+Or from a local checkout:
 
 ```sh
 cargo install --path .

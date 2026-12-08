@@ -178,7 +178,13 @@ cd tty-fx
 PREFIX="$HOME/.local" ./install.sh
 ```
 
-Через Cargo (без `man`-страниц):
+Через Cargo из crates.io (только бинарник, без `man`-страниц):
+
+```sh
+cargo install tty-fx
+```
+
+Или из локальной копии:
 
 ```sh
 cargo install --path .

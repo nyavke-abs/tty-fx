@@ -2,11 +2,14 @@
 name = "tty-fx"
 version = "0.1.0"
 edition = "2024"
-description = "Terminal ASCII player for video, GIFs, images, and built-in visual effects"
+description = "Terminal ASCII player for video, GIFs, images, scenes, audio visualizer, clock, text effects, and karaoke lyrics"
 license = "MIT"
 readme = "README.md"
+repository = "https://github.com/nyavke-abs/tty-fx"
+homepage = "https://github.com/nyavke-abs/tty-fx"
 keywords = ["cli", "ascii", "terminal", "video", "animation"]
 categories = ["command-line-utilities", "multimedia::video"]
+exclude = ["assets/*", "PKGBUILD", ".SRCINFO", ".github/*", "README.ru.md"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
