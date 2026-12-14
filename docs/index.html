@@ -3,523 +3,534 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>tty-fx: Terminal media, scenes, karaoke lyrics, and FFT audio in Rust</title>
-  <meta name="description" content="Single-binary Rust CLI for terminal video, GIFs, images, 9 procedural ASCII scenes, animated Braille text, digital clock, live MPRIS2 karaoke lyrics, and a cava-style FFT audio visualizer.">
+  <title>tty-fx</title>
+  <meta name="description" content="Single-binary Rust terminal tool for video, GIFs, ASCII scenes, animated Braille text, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.">
   <meta property="og:title" content="tty-fx">
-  <meta property="og:description" content="Single-binary Rust CLI for terminal video, ASCII scenes, animated text, clock, live MPRIS2 karaoke lyrics, and FFT audio.">
+  <meta property="og:description" content="Single-binary Rust terminal tool for video, ASCII scenes, text FX, clock, live MPRIS2 karaoke lyrics, and FFT audio.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://nyavke-abs.github.io/tty-fx/">
   <meta property="og:image" content="https://nyavke-abs.github.io/tty-fx/assets/clock.gif">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root {
+      --bg: #15171e;
+      --gif-bg: #12141b;
+      --surface: #1b1e27;
+      --border: rgba(235, 240, 250, 0.1);
+      --border-hover: rgba(235, 240, 250, 0.24);
+      --ink: #eef1f7;
+      --muted: #98a2b3;
+      --dim: #7c8698;
+      --accent: #88c0d0;
+      --ok: #8fbcbb;
+      --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.6 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      overflow-x: clip;
+    }
+
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 48px 24px 64px;
+    }
+
+    a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: var(--border-hover);
+      text-underline-offset: 4px;
+      transition: color 140ms ease-out, text-decoration-color 140ms ease-out;
+    }
+
+    a:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top */
+    header {
+      margin-bottom: 40px;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--dim);
+      margin-left: 8px;
+    }
+
+    nav {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    .lead {
+      margin: 0 0 20px;
+      color: var(--muted);
+      max-width: 64ch;
+    }
+
+    /* Click-to-copy command line */
+    .cmd {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+      padding: 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 13.5px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 140ms ease-out, background-color 140ms ease-out;
+    }
+
+    .cmd:hover {
+      border-color: var(--border-hover);
+    }
+
+    .cmd .p {
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .cmd .t {
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+
+    .cmd .t::-webkit-scrollbar { display: none; }
+
+    .cmd .st {
+      margin-left: 4px;
+      font-size: 12px;
+      color: var(--dim);
+      flex: none;
+    }
+
+    .cmd.copied {
+      border-color: var(--ok);
+    }
+
+    .cmd.copied .st {
+      color: var(--ok);
+    }
+
+    /* Demos */
+    .demos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 52px;
+    }
+
+    figure {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 716 / 340;
+      object-fit: contain;
+      background: var(--gif-bg);
+      border-radius: 8px;
+    }
+
+    figcaption {
+      margin-top: 8px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    figcaption code {
+      color: var(--dim);
+    }
+
+    /* Sections */
+    section {
+      margin-top: 44px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Mode list */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 8px 20px;
+      align-items: baseline;
+    }
+
+    .row-name {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--accent);
+    }
+
+    .row-body {
+      color: var(--muted);
+    }
+
+    .row-body strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .row-cmd {
+      margin-top: 6px;
+    }
+
+    .inline-code {
+      color: var(--ink);
+    }
+
+    /* Themes */
+    .themes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin: 12px 0;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .theme {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .dots i {
+      display: block;
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+    }
+
+    .note {
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 68ch;
+    }
+
+    /* Install & keys */
+    .cmds {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .cmds .cmd {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .cmds .cmd-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .keys {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .keys td {
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .keys tr:last-child td { border-bottom: none; }
+
+    .keys td:first-child {
+      width: 150px;
+      font-family: var(--mono);
+      color: var(--ink);
+      padding-right: 16px;
+    }
+
+    .keys td:last-child {
+      color: var(--muted);
+    }
+
+    .keys code {
+      color: var(--ink);
+    }
+
+    footer {
+      margin-top: 52px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--dim);
+    }
+
+    @media (max-width: 680px) {
+      main { padding: 28px 16px 48px; }
+      .demos { grid-template-columns: minmax(0, 1fr); }
+      .row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .keys td:first-child { width: auto; white-space: nowrap; }
+      .cmd { min-height: 44px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#top">
-        <span class="brand-name">tty-fx</span>
-        <span class="brand-version">v0.1.0</span>
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#modes">Modes</a>
-        <a href="#themes">Themes</a>
-        <a href="#install">Install</a>
-        <a href="#reference">Reference</a>
-        <a class="nav-external" href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </nav>
+  <main>
+    <header>
+      <div class="top-row">
+        <h1>tty-fx<span>0.1.0</span></h1>
+        <nav aria-label="Links">
+          <a href="https://github.com/nyavke-abs/tty-fx">GitHub</a>
+          <a href="https://crates.io/crates/tty-fx">crates.io</a>
+          <a href="https://github.com/nyavke-abs/tty-fx/releases">Releases</a>
+          <a href="https://github.com/nyavke-abs/tty-fx/blob/main/README.ru.md">RU</a>
+        </nav>
+      </div>
+      <p class="lead">
+        Single-binary Rust terminal tool for video, GIFs, images, 9 procedural ASCII scenes, animated Braille text, a digital clock, live MPRIS2 karaoke lyrics, and a cava-style FFT audio visualizer.
+      </p>
+      <button type="button" class="cmd" data-copy="cargo install tty-fx">
+        <span class="p" aria-hidden="true">$</span>
+        <span class="t">cargo install tty-fx</span>
+        <span class="st">copy</span>
+      </button>
+    </header>
+
+    <div class="demos">
+      <figure>
+        <img src="assets/clock.gif" width="716" height="296" alt="tty-fx digital Braille clock">
+        <figcaption><span>Clock</span><code>tty-fx clock -t nord</code></figcaption>
+      </figure>
+      <figure>
+        <img src="assets/echotype.gif" width="716" height="336" alt="tty-fx synced karaoke lyrics">
+        <figcaption><span>Synced lyrics</span><code>tty-fx echotype</code></figcaption>
+      </figure>
+      <figure>
+        <img src="assets/text.gif" width="716" height="316" alt="tty-fx animated Braille text waves">
+        <figcaption><span>Text effects</span><code>tty-fx text waves "nyavke"</code></figcaption>
+      </figure>
+      <figure>
+        <img src="assets/scenes.gif" width="716" height="356" alt="tty-fx rotating 3D donut scene">
+        <figcaption><span>Scenes</span><code>tty-fx donut</code></figcaption>
+      </figure>
     </div>
-  </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <h1>One Rust binary for terminal visuals</h1>
-          <p class="hero-lead">
-            Video, GIFs, 9 ASCII scenes, animated Braille text, clock, live MPRIS2 karaoke lyrics, and FFT audio.
-          </p>
-
-          <div class="cmd-bar hero-install">
-            <code class="cmd-text"><span class="cmd-prompt" aria-hidden="true">$</span> cargo install tty-fx</code>
-            <button type="button" class="copy-btn" data-copy="cargo install tty-fx" aria-label="Copy cargo install command">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              <span class="copy-label">Copy</span>
-            </button>
+    <section>
+      <h2>Modes</h2>
+      <div class="list">
+        <div class="row">
+          <div class="row-name">media</div>
+          <div class="row-body">
+            <strong>Video, GIFs, and images</strong> from local files or HTTP/HTTPS URLs. Native Rust decoding for <code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>, <code>gif</code>; streams <code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code> via <code>ffmpeg</code>. Styles: <code>ascii</code>, <code>dense</code>, <code>blocks</code>, <code>braille</code>, or custom <code>--chars</code>.
+            <div class="row-cmd"><code>tty-fx clip.mp4 -m blocks --fill</code></div>
           </div>
-
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#install">Install options</a>
-            <a class="btn btn-secondary" href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">View source</a>
-          </div>
-
-          <p class="hero-note">
-            Inherits your terminal palette by default and adapts automatically to truecolor, 256-color, 16-color, or NO_COLOR.
-          </p>
         </div>
 
-        <div class="hero-stage">
-          <div class="stage-tabs" role="tablist" aria-label="Demo recordings">
-            <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-demo="clock">Clock</button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-demo="echotype">Synced lyrics</button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-demo="text">Text effects</button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-demo="scenes">Scenes</button>
+        <div class="row">
+          <div class="row-name">scenes</div>
+          <div class="row-body">
+            <strong>9 procedural animations:</strong> <code>fire</code>, <code>plasma</code>, <code>waves</code>, <code>rain</code>, <code>snow</code>, <code>matrix</code>, <code>stars</code>, <code>donut</code>, <code>cube</code>. Switch live with <code>1</code>..<code>9</code> or arrow keys.
+            <div class="row-cmd"><code>tty-fx plasma -g "#ff2200,#ffee00"</code></div>
           </div>
-
-          <div class="stage-frame">
-            <img id="stage-img" src="assets/clock.gif" width="716" height="296" alt="tty-fx digital Braille clock demo">
-          </div>
-
-          <div class="stage-footer">
-            <code id="stage-cmd" class="cmd-text"><span class="cmd-prompt" aria-hidden="true">$</span> tty-fx clock -t nord</code>
-            <button type="button" id="stage-copy" class="copy-btn" data-copy="tty-fx clock -t nord" aria-label="Copy demo command">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              <span class="copy-label">Copy</span>
-            </button>
-          </div>
-          <p id="stage-caption" class="stage-caption">
-            Fixed-width Braille digit slots with a locale-aware date line underneath.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section id="modes" class="section">
-      <div class="container">
-        <div class="section-head">
-          <h2>Six built-in modes</h2>
-          <p class="section-sub">
-            Replaces separate clock, matrix, audio visualizer, text effect, and ASCII media tools without runtime frameworks.
-          </p>
         </div>
 
-        <div class="modes-list">
-          <article class="mode-row">
-            <div class="mode-info">
-              <h3>Synced karaoke lyrics (<code>echotype</code>)</h3>
-              <p>
-                Talks directly to active Linux media players over session D-Bus (MPRIS2) and pulls timed lyrics from <code>lrclib.net</code> without <code>playerctl</code> or <code>curl</code>. Long lines split into static pages so Braille dots stay sharp instead of shimmering.
-              </p>
-              <ul class="detail-list">
-                <li>Offline support for <code>.lrc</code>, Enhanced LRC <code>&lt;mm:ss.xx&gt;</code> word tags, plain text, and <code>stdin</code></li>
-                <li>Live timing shift with <code>+</code> / <code>-</code> in 0.25s steps and 5s seek on local files</li>
-              </ul>
-              <div class="cmd-inline">
-                <code>tty-fx echotype --player spotify -t nord</code>
-                <button type="button" class="copy-btn copy-btn-sm" data-copy="tty-fx echotype --player spotify -t nord" aria-label="Copy echotype command">
-                  <span class="copy-label">Copy</span>
-                </button>
-              </div>
-            </div>
-            <div class="mode-media">
-              <img src="assets/echotype.gif" width="716" height="336" loading="lazy" alt="tty-fx echotype karaoke lyrics sweep in Braille">
-            </div>
-          </article>
-
-          <article class="mode-row mode-row-reverse">
-            <div class="mode-info">
-              <h3>Animated text effects (<code>text</code>)</h3>
-              <p>
-                Nine looping effects inspired by TerminalTextEffects: <code>decrypt</code>, <code>beams</code>, <code>rain</code>, <code>matrix</code>, <code>scatter</code>, <code>slide</code>, <code>waves</code>, <code>burn</code>, and <code>type</code>.
-              </p>
-              <ul class="detail-list">
-                <li>Short 1 to 3 line strings render automatically in large system TrueType Braille</li>
-                <li>Multi-line ASCII art piped via <code>stdin</code> stays verbatim, or override with <code>--big</code> and <code>--raw</code></li>
-              </ul>
-              <div class="cmd-inline">
-                <code>tty-fx text beams "tty-fx" -t catppuccin</code>
-                <button type="button" class="copy-btn copy-btn-sm" data-copy='tty-fx text beams "tty-fx" -t catppuccin' aria-label="Copy text beams command">
-                  <span class="copy-label">Copy</span>
-                </button>
-              </div>
-            </div>
-            <div class="mode-media">
-              <img src="assets/text.gif" width="716" height="316" loading="lazy" alt="tty-fx text waves animation in Braille">
-            </div>
-          </article>
-
-          <article class="mode-row">
-            <div class="mode-info">
-              <h3>Audio spectrum visualizer (<code>audio</code>)</h3>
-              <p>
-                Real-time <code>cava</code>-style FFT analyzer (aliases <code>cava</code> and <code>viz</code>) running a 2048-sample radix-2 FFT with auto-gain and gravity decay at 60 FPS by default.
-              </p>
-              <ul class="detail-list">
-                <li>Captures system output via native PipeWire (<code>pw-record</code>, tracks sink changes) or PulseAudio (<code>parec</code> + <code>pactl</code>)</li>
-                <li>Press <code>m</code> to switch bar styles: <code>dots</code>, <code>thin</code>, <code>mirror</code>, and solid <code>blocks</code></li>
-              </ul>
-              <div class="cmd-inline">
-                <code>tty-fx cava -t ocean</code>
-                <button type="button" class="copy-btn copy-btn-sm" data-copy="tty-fx cava -t ocean" aria-label="Copy audio visualizer command">
-                  <span class="copy-label">Copy</span>
-                </button>
-              </div>
-            </div>
-            <div class="mode-media audio-preview-box">
-              <div class="audio-controls">
-                <span class="audio-label">Interactive style preview</span>
-                <div class="audio-style-group" role="group" aria-label="Audio bar style">
-                  <button type="button" class="pill-btn is-active" data-audio-style="dots">dots</button>
-                  <button type="button" class="pill-btn" data-audio-style="thin">thin</button>
-                  <button type="button" class="pill-btn" data-audio-style="mirror">mirror</button>
-                  <button type="button" class="pill-btn" data-audio-style="blocks">blocks</button>
-                </div>
-              </div>
-              <pre id="audio-canvas" class="audio-canvas" aria-label="Simulated Braille audio spectrum bars">        ⣿           ⣿           
-      ⣿ ⣿ ⣶       ⣶ ⣿ ⣤         
-    ⣶ ⣿ ⣿ ⣿ ⣤   ⣤ ⣿ ⣿ ⣿ ⣶       
-  ⣤ ⣿ ⣿ ⣿ ⣿ ⣿ ⣶ ⣿ ⣿ ⣿ ⣿ ⣿ ⣤   ⣤ 
-⣶ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣶ ⣿ 
-⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ </pre>
-            </div>
-          </article>
-
-          <article class="mode-row mode-row-reverse">
-            <div class="mode-info">
-              <h3>Procedural ASCII scenes</h3>
-              <p>
-                Nine self-contained mathematical animations with zero external dependencies: <code>fire</code>, <code>plasma</code>, <code>waves</code>, <code>rain</code>, <code>snow</code>, <code>matrix</code>, <code>stars</code>, <code>donut</code>, and <code>cube</code>.
-              </p>
-              <ul class="detail-list">
-                <li>Switch scenes live with <code>Left</code> / <code>Right</code> or keys <code>1</code> to <code>9</code></li>
-                <li>Cycle <code>ascii</code>, <code>dense</code>, <code>blocks</code>, and <code>braille</code> charsets with <code>m</code></li>
-              </ul>
-              <div class="cmd-inline">
-                <code>tty-fx plasma -g "#ff2200,#ffee00"</code>
-                <button type="button" class="copy-btn copy-btn-sm" data-copy='tty-fx plasma -g "#ff2200,#ffee00"' aria-label="Copy plasma scene command">
-                  <span class="copy-label">Copy</span>
-                </button>
-              </div>
-            </div>
-            <div class="mode-media">
-              <img src="assets/scenes.gif" width="716" height="356" loading="lazy" alt="tty-fx rotating 3D donut scene in terminal">
-            </div>
-          </article>
-
-          <article class="mode-row">
-            <div class="mode-info">
-              <h3>Digital clock (<code>clock</code>)</h3>
-              <p>
-                Large TrueType Braille digital clock with fixed-width digit slots so seconds never shift the layout. Weekday and month names follow your system locale (<code>LC_ALL</code>, <code>LC_TIME</code>, <code>LANG</code>).
-              </p>
-              <ul class="detail-list">
-                <li>Toggle seconds (<code>s</code>), date line (<code>d</code>), 12h/24h format (<code>f</code>), and colon blink (<code>b</code>)</li>
-                <li>Pass <code>--clean</code> for a minimal time-only display</li>
-              </ul>
-              <div class="cmd-inline">
-                <code>tty-fx clock -t nord --clean</code>
-                <button type="button" class="copy-btn copy-btn-sm" data-copy="tty-fx clock -t nord --clean" aria-label="Copy clock command">
-                  <span class="copy-label">Copy</span>
-                </button>
-              </div>
-            </div>
-            <div class="mode-media">
-              <img src="assets/clock.gif" width="716" height="296" loading="lazy" alt="tty-fx large Braille digital clock with date line">
-            </div>
-          </article>
-
-          <article class="mode-row mode-row-media-spec">
-            <div class="mode-info">
-              <h3>Video, GIFs, and images</h3>
-              <p>
-                Plays local files and direct HTTP/HTTPS URLs right inside your terminal. Static images (<code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>) and animated GIFs decode natively in Rust; video formats (<code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code>) stream through system <code>ffmpeg</code>.
-              </p>
-              <ul class="detail-list">
-                <li>Four character modes: <code>ascii</code>, <code>dense</code>, <code>blocks</code> (half-blocks), and <code>braille</code> (2x4 dots)</li>
-                <li>Custom brightness ramp with <code>--chars " .:-=+*#%@"</code>, full-bleed crop with <code>--fill</code>, monochrome with <code>--mono</code></li>
-              </ul>
-            </div>
-            <div class="media-examples">
-              <div class="cmd-stack">
-                <div class="cmd-inline">
-                  <code>tty-fx photo.png -m braille</code>
-                  <button type="button" class="copy-btn copy-btn-sm" data-copy="tty-fx photo.png -m braille" aria-label="Copy photo braille command"><span class="copy-label">Copy</span></button>
-                </div>
-                <div class="cmd-inline">
-                  <code>tty-fx clip.mp4 -m blocks --fill</code>
-                  <button type="button" class="copy-btn copy-btn-sm" data-copy="tty-fx clip.mp4 -m blocks --fill" aria-label="Copy video blocks command"><span class="copy-label">Copy</span></button>
-                </div>
-                <div class="cmd-inline">
-                  <code>tty-fx https://example.org/loop.gif --once</code>
-                  <button type="button" class="copy-btn copy-btn-sm" data-copy="tty-fx https://example.org/loop.gif --once" aria-label="Copy remote gif command"><span class="copy-label">Copy</span></button>
-                </div>
-                <div class="cmd-inline">
-                  <code>tty-fx --mono --chars " .:-=+*#%@" video.webm</code>
-                  <button type="button" class="copy-btn copy-btn-sm" data-copy='tty-fx --mono --chars " .:-=+*#%@" video.webm' aria-label="Copy custom ramp command"><span class="copy-label">Copy</span></button>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="themes" class="section section-tinted">
-      <div class="container">
-        <div class="section-head">
-          <h2>Adaptive color and built-in themes</h2>
-          <p class="section-sub">
-            Without <code>-t</code> or <code>-g</code>, <code>tty-fx</code> uses your terminal's native foreground and dim attributes so it works cleanly on both dark and light themes.
-          </p>
-        </div>
-
-        <div class="theme-explorer">
-          <div class="theme-list" role="radiogroup" aria-label="Built-in color themes">
-            <button type="button" class="theme-chip is-active" data-theme="native" aria-checked="true" role="radio">
-              <span class="theme-name">native</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#38404f"></span>
-                <span style="background:#6d788c"></span>
-                <span style="background:#a7b0c0"></span>
-                <span style="background:#edf0f7"></span>
-              </span>
-            </button>
-            <button type="button" class="theme-chip" data-theme="gruvbox" aria-checked="false" role="radio">
-              <span class="theme-name">gruvbox</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#282828"></span>
-                <span style="background:#cc241d"></span>
-                <span style="background:#d79921"></span>
-                <span style="background:#fabd2f"></span>
-                <span style="background:#fbf1c7"></span>
-              </span>
-            </button>
-            <button type="button" class="theme-chip" data-theme="catppuccin" aria-checked="false" role="radio">
-              <span class="theme-name">catppuccin</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#1e1e2e"></span>
-                <span style="background:#89b4fa"></span>
-                <span style="background:#cba6f7"></span>
-                <span style="background:#f5c2e7"></span>
-                <span style="background:#cdd6f4"></span>
-              </span>
-            </button>
-            <button type="button" class="theme-chip" data-theme="nord" aria-checked="false" role="radio">
-              <span class="theme-name">nord</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#2e3440"></span>
-                <span style="background:#5e81ac"></span>
-                <span style="background:#81a1c1"></span>
-                <span style="background:#88c0d0"></span>
-                <span style="background:#eceff4"></span>
-              </span>
-            </button>
-            <button type="button" class="theme-chip" data-theme="amber" aria-checked="false" role="radio">
-              <span class="theme-name">amber</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#180a00"></span>
-                <span style="background:#7a3800"></span>
-                <span style="background:#d97706"></span>
-                <span style="background:#fbbf24"></span>
-                <span style="background:#fef3c7"></span>
-              </span>
-            </button>
-            <button type="button" class="theme-chip" data-theme="phosphor" aria-checked="false" role="radio">
-              <span class="theme-name">phosphor</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#001200"></span>
-                <span style="background:#005c1a"></span>
-                <span style="background:#00b336"></span>
-                <span style="background:#33ff66"></span>
-                <span style="background:#ccffdd"></span>
-              </span>
-            </button>
-            <button type="button" class="theme-chip" data-theme="fire" aria-checked="false" role="radio">
-              <span class="theme-name">fire</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#000000"></span>
-                <span style="background:#7a0c00"></span>
-                <span style="background:#d93800"></span>
-                <span style="background:#ff8c00"></span>
-                <span style="background:#ffdd55"></span>
-                <span style="background:#ffffff"></span>
-              </span>
-            </button>
-            <button type="button" class="theme-chip" data-theme="ocean" aria-checked="false" role="radio">
-              <span class="theme-name">ocean</span>
-              <span class="swatch-strip" aria-hidden="true">
-                <span style="background:#051324"></span>
-                <span style="background:#0a3d62"></span>
-                <span style="background:#1e88e5"></span>
-                <span style="background:#4dd0e1"></span>
-                <span style="background:#e0f7fa"></span>
-              </span>
-            </button>
+        <div class="row">
+          <div class="row-name">text</div>
+          <div class="row-body">
+            <strong>9 looping text effects:</strong> <code>decrypt</code>, <code>beams</code>, <code>rain</code>, <code>matrix</code>, <code>scatter</code>, <code>slide</code>, <code>waves</code>, <code>burn</code>, <code>type</code>. Auto-renders 1 to 3 lines in large TrueType Braille; pipes multi-line ASCII art verbatim from <code>stdin</code>.
+            <div class="row-cmd"><code>tty-fx text beams "tty-fx" -t catppuccin</code></div>
           </div>
+        </div>
 
-          <div class="theme-preview-panel">
-            <div class="theme-mode-row">
-              <span class="theme-preview-label">Preview command</span>
-              <div class="mode-mini-tabs" role="group" aria-label="Command mode for theme preview">
-                <button type="button" class="pill-btn is-active" data-cmd-mode="audio">audio</button>
-                <button type="button" class="pill-btn" data-cmd-mode="clock">clock</button>
-                <button type="button" class="pill-btn" data-cmd-mode="text">text</button>
-                <button type="button" class="pill-btn" data-cmd-mode="echotype">echotype</button>
-                <button type="button" class="pill-btn" data-cmd-mode="fire">fire</button>
-              </div>
-            </div>
+        <div class="row">
+          <div class="row-name">echotype</div>
+          <div class="row-body">
+            <strong>Live karaoke lyrics</strong> over Linux D-Bus (MPRIS2) with synced lyrics fetched from <code>lrclib.net</code>, no <code>playerctl</code> or <code>curl</code> required. Static pages prevent Braille shimmer. Works offline with <code>.lrc</code> and Enhanced LRC <code>&lt;mm:ss.xx&gt;</code>.
+            <div class="row-cmd"><code>tty-fx echotype --player spotify -t nord</code></div>
+          </div>
+        </div>
 
-            <pre id="theme-ramp" class="theme-ramp" aria-label="Braille density ramp in selected theme">ascii     .:-=+*#%@
-blocks    ░▒▓█
-braille   ⠀⠁⠃⠇⠏⠟⠿⣿</pre>
+        <div class="row">
+          <div class="row-name">clock</div>
+          <div class="row-body">
+            <strong>Braille digital clock</strong> with fixed-width digit slots so seconds never jitter, plus a locale-aware date line. Use <code>--clean</code> for time only.
+            <div class="row-cmd"><code>tty-fx clock --clean</code></div>
+          </div>
+        </div>
 
-            <div class="cmd-bar">
-              <code id="theme-cmd" class="cmd-text"><span class="cmd-prompt" aria-hidden="true">$</span> tty-fx audio</code>
-              <button type="button" id="theme-copy" class="copy-btn" data-copy="tty-fx audio" aria-label="Copy themed command">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-                <span class="copy-label">Copy</span>
-              </button>
-            </div>
-            <p class="theme-hint">
-              Custom gradients accept comma-separated hex stops (<code>-g "#ff2200,#ffee00"</code>). A single hex color builds a monochrome tint ramp.
-            </p>
+        <div class="row">
+          <div class="row-name">audio</div>
+          <div class="row-body">
+            <strong>cava-style FFT visualizer</strong> (aliases <code>cava</code>, <code>viz</code>): 2048-sample radix-2 FFT at 60 FPS via PipeWire (<code>pw-record</code>) or PulseAudio (<code>parec</code> + <code>pactl</code>). Bar styles: <code>dots</code>, <code>thin</code>, <code>mirror</code>, <code>blocks</code>.
+            <div class="row-cmd"><code>tty-fx cava -t ocean</code></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="install" class="section">
-      <div class="container">
-        <div class="section-head">
-          <h2>Installation</h2>
-          <p class="section-sub">
-            Compiled to a single stripped Rust binary (2024 edition). External binaries are only needed for video (<code>ffmpeg</code>) and system audio capture (<code>pw-record</code> or <code>parec</code>).
-          </p>
-        </div>
-
-        <div class="install-grid">
-          <div class="install-block">
-            <h3>Cargo (crates.io)</h3>
-            <p>Recommended if you already have a Rust toolchain.</p>
-            <div class="cmd-inline">
-              <code>cargo install tty-fx</code>
-              <button type="button" class="copy-btn copy-btn-sm" data-copy="cargo install tty-fx" aria-label="Copy cargo install command"><span class="copy-label">Copy</span></button>
-            </div>
-          </div>
-
-          <div class="install-block">
-            <h3>Prebuilt Linux x86_64 binary</h3>
-            <p>Download the release tarball and drop <code>tty-fx</code> onto your <code>PATH</code> (such as <code>~/.local/bin</code>).</p>
-            <a class="text-link" href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">Open GitHub Releases</a>
-          </div>
-
-          <div class="install-block">
-            <h3>From source (includes EN and RU man pages)</h3>
-            <p>Requires Rust (2024 edition) and <code>cmake</code>. Use <code>PREFIX="$HOME/.local"</code> to install without <code>sudo</code>.</p>
-            <div class="cmd-inline">
-              <code>git clone https://github.com/nyavke-abs/tty-fx.git &amp;&amp; cd tty-fx &amp;&amp; PREFIX="$HOME/.local" ./install.sh</code>
-              <button type="button" class="copy-btn copy-btn-sm" data-copy='git clone https://github.com/nyavke-abs/tty-fx.git && cd tty-fx && PREFIX="$HOME/.local" ./install.sh' aria-label="Copy source install command"><span class="copy-label">Copy</span></button>
-            </div>
-          </div>
-
-          <div class="install-block">
-            <h3>Arch Linux</h3>
-            <p><code>PKGBUILD</code> and <code>.SRCINFO</code> live in the repository root.</p>
-            <div class="cmd-inline">
-              <code>git clone https://github.com/nyavke-abs/tty-fx.git &amp;&amp; cd tty-fx &amp;&amp; makepkg -si</code>
-              <button type="button" class="copy-btn copy-btn-sm" data-copy="git clone https://github.com/nyavke-abs/tty-fx.git && cd tty-fx && makepkg -si" aria-label="Copy makepkg command"><span class="copy-label">Copy</span></button>
-            </div>
-          </div>
-        </div>
+    <section>
+      <h2>Color &amp; themes</h2>
+      <p class="note" style="margin-top:0">
+        Without <code>-t</code> or <code>-g</code>, inherits your terminal palette and adapts to truecolor, 256-color, 16-color, or <code>NO_COLOR</code>. Pass <code>--mono</code> for classic ASCII or <code>-g "#ff2200,#ffee00"</code> for custom gradients.
+      </p>
+      <div class="themes">
+        <span class="theme"><span class="dots" aria-hidden="true"><i style="background:#cc241d"></i><i style="background:#d79921"></i><i style="background:#fbf1c7"></i></span>gruvbox</span>
+        <span class="theme"><span class="dots" aria-hidden="true"><i style="background:#89b4fa"></i><i style="background:#cba6f7"></i><i style="background:#f5c2e7"></i></span>catppuccin</span>
+        <span class="theme"><span class="dots" aria-hidden="true"><i style="background:#5e81ac"></i><i style="background:#88c0d0"></i><i style="background:#eceff4"></i></span>nord</span>
+        <span class="theme"><span class="dots" aria-hidden="true"><i style="background:#7a3800"></i><i style="background:#d97706"></i><i style="background:#fbbf24"></i></span>amber</span>
+        <span class="theme"><span class="dots" aria-hidden="true"><i style="background:#005c1a"></i><i style="background:#00b336"></i><i style="background:#33ff66"></i></span>phosphor</span>
+        <span class="theme"><span class="dots" aria-hidden="true"><i style="background:#d93800"></i><i style="background:#ff8c00"></i><i style="background:#ffdd55"></i></span>fire</span>
+        <span class="theme"><span class="dots" aria-hidden="true"><i style="background:#0a3d62"></i><i style="background:#1e88e5"></i><i style="background:#4dd0e1"></i></span>ocean</span>
       </div>
     </section>
 
-    <section id="reference" class="section section-tinted">
-      <div class="container">
-        <div class="section-head">
-          <h2>Keybindings, config, and platform notes</h2>
-          <p class="section-sub">
-            Run <code>tty-fx --list</code> for available scenes, effects, and themes, or <code>tty-fx --init-config</code> to create <code>~/.config/tty-fx/config.toml</code>.
-          </p>
-        </div>
-
-        <div class="ref-grid">
-          <div class="ref-panel">
-            <h3>Interactive controls</h3>
-            <table class="ref-table">
-              <thead>
-                <tr>
-                  <th scope="col">Scope</th>
-                  <th scope="col">Keys</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Global</td>
-                  <td><code>q</code>, <code>Esc</code>, <code>Ctrl+C</code> quit; <code>Space</code> pause; <code>c</code> color/mono</td>
-                </tr>
-                <tr>
-                  <td>Scenes &amp; media</td>
-                  <td><code>m</code> charset; <code>i</code> invert; <code>Left</code>/<code>Right</code> and <code>1</code>..<code>9</code> switch scene</td>
-                </tr>
-                <tr>
-                  <td>Text effects</td>
-                  <td><code>Left</code>/<code>Right</code> and <code>1</code>..<code>9</code> switch effect; <code>b</code> big/raw; <code>r</code> restart</td>
-                </tr>
-                <tr>
-                  <td>Synced lyrics</td>
-                  <td><code>+</code>/<code>-</code> shift timing by 0.25s; <code>Left</code>/<code>Right</code> seek 5s in local <code>.lrc</code></td>
-                </tr>
-                <tr>
-                  <td>Clock</td>
-                  <td><code>s</code> seconds; <code>d</code> date; <code>f</code> 12h/24h; <code>b</code> colon blink</td>
-                </tr>
-                <tr>
-                  <td>Audio</td>
-                  <td><code>m</code> bar style; <code>+</code>/<code>-</code> or <code>Up</code>/<code>Down</code> gain</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="ref-panel">
-            <h3>Starter configuration</h3>
-            <pre class="code-block"><code>default = "fire"
-color = true
-color_mode = "auto" # auto, truecolor, 256, 16, mono
-charset = "ascii"   # ascii, dense, blocks, braille
-fps = 30
-invert = false
-fill = false
-
-# theme = "amber"
-# gradient = ["#282828", "#d79921", "#fbf1c7"]
-# font = "/usr/share/fonts/TTF/OpenSans-Bold.ttf"</code></pre>
-
-            <h3 class="sub-heading">Known limitations</h3>
-            <ul class="detail-list">
-              <li>Live MPRIS2 player sync in <code>echotype</code> and system audio capture in <code>audio</code> are Linux-only.</li>
-              <li>Braille modes need a terminal font with Unicode Braille glyphs (standard on desktop Linux and Nerd Fonts).</li>
-              <li><code>lrclib.net</code> mostly provides line-level timestamps rather than word-level ones.</li>
-            </ul>
-          </div>
-        </div>
+    <section>
+      <h2>Install</h2>
+      <div class="cmds">
+        <button type="button" class="cmd" data-copy="cargo install tty-fx">
+          <span class="cmd-left"><span class="p" aria-hidden="true">$</span><span class="t">cargo install tty-fx</span></span>
+          <span class="st">crates.io</span>
+        </button>
+        <button type="button" class="cmd" data-copy='git clone https://github.com/nyavke-abs/tty-fx.git && cd tty-fx && PREFIX="$HOME/.local" ./install.sh'>
+          <span class="cmd-left"><span class="p" aria-hidden="true">$</span><span class="t">git clone https://github.com/nyavke-abs/tty-fx.git &amp;&amp; cd tty-fx &amp;&amp; PREFIX="$HOME/.local" ./install.sh</span></span>
+          <span class="st">source + man</span>
+        </button>
+        <button type="button" class="cmd" data-copy="git clone https://github.com/nyavke-abs/tty-fx.git && cd tty-fx && makepkg -si">
+          <span class="cmd-left"><span class="p" aria-hidden="true">$</span><span class="t">git clone https://github.com/nyavke-abs/tty-fx.git &amp;&amp; cd tty-fx &amp;&amp; makepkg -si</span></span>
+          <span class="st">Arch PKGBUILD</span>
+        </button>
       </div>
+      <p class="note">
+        Prebuilt Linux <code>x86_64</code> tarballs are on <a href="https://github.com/nyavke-abs/tty-fx/releases">GitHub Releases</a>. Run <code>tty-fx --init-config</code> for <code>~/.config/tty-fx/config.toml</code> or <code>tty-fx --list</code> for all options.
+      </p>
     </section>
+
+    <section>
+      <h2>Controls</h2>
+      <table class="keys">
+        <tbody>
+          <tr><td>global</td><td><code>q</code> <code>Esc</code> <code>Ctrl+C</code> quit, <code>Space</code> pause, <code>c</code> color/mono</td></tr>
+          <tr><td>scenes / media</td><td><code>m</code> charset, <code>i</code> invert, <code>Left</code>/<code>Right</code> or <code>1</code>..<code>9</code> switch scene</td></tr>
+          <tr><td>text</td><td><code>Left</code>/<code>Right</code> or <code>1</code>..<code>9</code> switch effect, <code>b</code> big/raw, <code>r</code> restart</td></tr>
+          <tr><td>echotype</td><td><code>+</code>/<code>-</code> shift timing 0.25s, <code>Left</code>/<code>Right</code> seek 5s in local <code>.lrc</code></td></tr>
+          <tr><td>clock</td><td><code>s</code> seconds, <code>d</code> date, <code>f</code> 12h/24h, <code>b</code> colon blink</td></tr>
+          <tr><td>audio</td><td><code>m</code> bar style, <code>+</code>/<code>-</code> or <code>Up</code>/<code>Down</code> gain</td></tr>
+        </tbody>
+      </table>
+      <p class="note">
+        MPRIS2 sync in <code>echotype</code> and PipeWire/PulseAudio capture in <code>audio</code> are Linux-only. Video requires <code>ffmpeg</code>. Braille modes need a terminal font with Unicode Braille glyphs.
+      </p>
+    </section>
+
+    <footer>
+      <span>MIT License</span>
+      <span><a href="https://github.com/nyavke-abs/tty-fx">github.com/nyavke-abs/tty-fx</a></span>
+    </footer>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p class="footer-meta">tty-fx v0.1.0, MIT License</p>
-      <div class="footer-links">
-        <a href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://crates.io/crates/tty-fx" target="_blank" rel="noopener noreferrer">crates.io</a>
-        <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/nyavke-abs/tty-fx/blob/main/README.ru.md" target="_blank" rel="noopener noreferrer">README (RU)</a>
-      </div>
-    </div>
-  </footer>
-
-  <script src="app.js" defer></script>
+  <script>
+    document.querySelectorAll(".cmd").forEach((el) => {
+      const st = el.querySelector(".st");
+      const orig = st ? st.textContent : "";
+      el.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(el.dataset.copy || "");
+          el.classList.add("copied");
+          if (st) st.textContent = "copied";
+          setTimeout(() => {
+            el.classList.remove("copied");
+            if (st) st.textContent = orig;
+          }, 1200);
+        } catch {}
+      });
+    });
+  </script>
 </body>
 </html>
