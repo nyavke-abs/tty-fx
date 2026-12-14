@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tty-fx: Terminal visuals in one Rust binary</title>
-  <meta name="description" content="Single-binary Rust terminal tool for video, GIFs, 9 ASCII scenes, animated Braille text, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.">
+  <meta name="description" content="Single-binary Rust terminal tool for video, GIFs, 9 ASCII scenes, Braille text effects, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.">
   <meta property="og:title" content="tty-fx">
   <meta property="og:description" content="Video, GIFs, 9 ASCII scenes, Braille text effects, digital clock, live MPRIS2 karaoke lyrics, and FFT audio in one Rust binary.">
   <meta property="og:type" content="website">
@@ -12,30 +12,30 @@
   <meta property="og:image" content="https://nyavke-abs.github.io/tty-fx/assets/clock.gif">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #090a0e;
-      --surface: #11131a;
-      --surface-2: #181b24;
-      --surface-hover: #1f2330;
-      --gif-bg: #13151c;
+      --bg: #050506;
+      --surface: #0b0b0d;
+      --surface-2: #141417;
+      --surface-3: #1c1c21;
+      --term-bg: #08080a;
       --border: rgba(255, 255, 255, 0.08);
       --border-top: rgba(255, 255, 255, 0.16);
       --border-strong: rgba(255, 255, 255, 0.18);
-      --ink: #f4f6fb;
-      --ink-2: #9ba3b5;
-      --ink-3: #768096;
-      --accent: #88c0d0;
-      --ok: #7ad6a5;
-      --cta-bg: #f4f6fb;
-      --cta-hover: #dce3f0;
-      --cta-ink: #090a0e;
-      --shadow-stage: 0 28px 70px rgba(0, 0, 0, 0.65);
-      --display: "Space Grotesk", system-ui, -apple-system, sans-serif;
-      --sans: "Inter", system-ui, -apple-system, sans-serif;
-      --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
-      --ease: cubic-bezier(0.23, 1, 0.32, 1);
+      --rim-light: rgba(255, 255, 255, 0.28);
+      --dot-chrome: rgba(255, 255, 255, 0.16);
+      --ink: #f5f5f7;
+      --ink-2: #a1a1aa;
+      --ink-3: #71717a;
+      --cta-bg: #f5f5f7;
+      --cta-hover: #e4e4e7;
+      --cta-ink: #050506;
+      --ok: #4ade80;
+      --shadow-stage: 0 32px 90px rgba(0, 0, 0, 0.85);
+      --sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -46,6 +46,7 @@
       color: var(--ink);
       font: 15px/1.6 var(--sans);
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     body {
@@ -53,12 +54,6 @@
       background-color: var(--bg);
       color: var(--ink);
       overflow-x: clip;
-    }
-
-    img {
-      display: block;
-      max-width: 100%;
-      height: auto;
     }
 
     a {
@@ -72,7 +67,7 @@
     }
 
     :focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--ink);
       outline-offset: 2px;
     }
 
@@ -95,15 +90,14 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      font-family: var(--display);
-      font-size: 18px;
-      font-weight: 600;
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 500;
       letter-spacing: -0.02em;
       white-space: nowrap;
     }
 
     .ver {
-      font-family: var(--mono);
       font-size: 12px;
       font-weight: 400;
       color: var(--ink-3);
@@ -115,7 +109,7 @@
     .nav {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .nav a {
@@ -131,29 +125,28 @@
 
     .nav a:hover {
       color: var(--ink);
-      background-color: var(--surface);
+      background-color: var(--surface-2);
     }
 
     /* Hero */
     .hero {
-      padding: 44px 0 80px;
+      padding: 24px 0 80px;
       text-align: center;
     }
 
     .hero h1 {
       margin: 0 auto 16px;
       max-width: 14ch;
-      font-family: var(--display);
-      font-size: clamp(42px, 6.8vw, 68px);
-      line-height: 1.04;
-      font-weight: 600;
-      letter-spacing: -0.04em;
+      font-size: clamp(44px, 7vw, 72px);
+      line-height: 1.02;
+      font-weight: 500;
+      letter-spacing: -0.045em;
       text-wrap: balance;
     }
 
     .hero-sub {
       margin: 0 auto 28px;
-      max-width: 56ch;
+      max-width: 54ch;
       font-size: 17px;
       line-height: 1.55;
       color: var(--ink-2);
@@ -164,8 +157,8 @@
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 44px;
+      gap: 10px;
+      margin-bottom: 30px;
     }
 
     .install-pill {
@@ -180,14 +173,14 @@
       border-top-color: var(--border-top);
       color: var(--ink);
       font-family: var(--mono);
-      font-size: 14px;
+      font-size: 13.5px;
       cursor: pointer;
-      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease);
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 120ms var(--ease);
     }
 
     .install-pill:hover {
       background-color: var(--surface-2);
-      border-color: var(--accent);
+      border-color: var(--rim-light);
     }
 
     .install-pill:active {
@@ -195,7 +188,7 @@
     }
 
     .install-pill .prompt {
-      color: var(--accent);
+      color: var(--ink-3);
       user-select: none;
     }
 
@@ -204,6 +197,7 @@
       font-size: 12px;
       color: var(--ink-3);
       margin-left: 4px;
+      transition: color 150ms var(--ease);
     }
 
     .install-pill.copied {
@@ -224,7 +218,7 @@
       background-color: var(--cta-bg);
       color: var(--cta-ink);
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 500;
       transition: background-color 150ms var(--ease), transform 120ms var(--ease);
     }
 
@@ -236,16 +230,17 @@
       transform: scale(0.98);
     }
 
-    /* Centerpiece stage */
-    .stage-wrap {
-      max-width: 780px;
+    /* Interactive Terminal Playground */
+    .stage-shell {
+      max-width: 880px;
       margin: 0 auto;
     }
 
     .seg-bar {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       padding: 4px;
       margin-bottom: 16px;
       border-radius: 999px;
@@ -253,9 +248,24 @@
       border: 1px solid var(--border);
     }
 
+    .seg-indicator {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: calc(100% - 8px);
+      border-radius: 999px;
+      background-color: var(--surface-3);
+      border: 1px solid var(--border-top);
+      pointer-events: none;
+      transition: transform 260ms var(--ease), opacity 180ms var(--ease);
+      opacity: 0;
+    }
+
     .seg-btn {
+      position: relative;
+      z-index: 1;
       min-height: 34px;
-      padding: 6px 16px;
+      padding: 6px 14px;
       border-radius: 999px;
       border: 0;
       background-color: transparent;
@@ -264,7 +274,7 @@
       font-size: 13.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: color 150ms var(--ease), background-color 150ms var(--ease);
+      transition: color 160ms var(--ease);
     }
 
     .seg-btn:hover {
@@ -272,25 +282,117 @@
     }
 
     .seg-btn.is-active {
-      background-color: var(--surface-2);
       color: var(--ink);
     }
 
-    .stage-window {
+    .rim-card {
+      position: relative;
       border-radius: 18px;
-      background-color: var(--gif-bg);
+      background-color: var(--surface);
       border: 1px solid var(--border);
       border-top-color: var(--border-top);
-      box-shadow: var(--shadow-stage);
       overflow: hidden;
     }
 
-    .stage-media {
-      background-color: var(--gif-bg);
+    .rim-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), var(--rim-light), transparent 65%);
+      -webkit-mask: linear-gradient(var(--ink) 0 0) content-box, linear-gradient(var(--ink) 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 240ms var(--ease);
     }
 
-    .stage-media img {
+    .rim-card:hover::before {
+      opacity: 1;
+    }
+
+    .stage-window {
+      box-shadow: var(--shadow-stage);
+    }
+
+    .term-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface);
+    }
+
+    .term-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .term-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--dot-chrome);
+    }
+
+    .term-title {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .theme-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-dot {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      background-color: var(--surface-3);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .theme-dot:hover {
+      transform: scale(1.16);
+    }
+
+    .theme-dot.is-active {
+      border-color: var(--ink);
+      transform: scale(1.12);
+    }
+
+    .theme-dot i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      background-color: var(--term-bg);
+      aspect-ratio: 16 / 6.8;
       width: 100%;
+    }
+
+    .stage-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
 
     .stage-bar {
@@ -298,7 +400,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 18px;
+      padding: 11px 18px;
       border-top: 1px solid var(--border);
       background-color: var(--surface);
       text-align: left;
@@ -313,19 +415,19 @@
       background: transparent;
       color: var(--ink);
       font-family: var(--mono);
-      font-size: 13.5px;
+      font-size: 13px;
       cursor: pointer;
       max-width: 100%;
       text-align: left;
-      transition: color 140ms var(--ease);
+      transition: opacity 140ms var(--ease);
     }
 
     .cmd-inline:hover {
-      color: var(--accent);
+      opacity: 0.78;
     }
 
     .cmd-inline .prompt {
-      color: var(--accent);
+      color: var(--ink-3);
       user-select: none;
     }
 
@@ -337,19 +439,29 @@
 
     .cmd-inline .t::-webkit-scrollbar { display: none; }
 
-    .stage-status {
-      font-size: 12.5px;
+    .stage-hints {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
       color: var(--ink-3);
       white-space: nowrap;
     }
 
-    .stage-status.copied {
+    .stage-hints .copied {
       color: var(--ok);
+    }
+
+    .stage-hints kbd {
+      height: 20px;
+      min-width: 20px;
+      padding: 0 5px;
+      font-size: 11px;
     }
 
     /* Sections */
     .sec {
-      padding: 72px 0;
+      padding: 80px 0;
       border-top: 1px solid var(--border);
     }
 
@@ -359,21 +471,20 @@
       justify-content: space-between;
       gap: 24px;
       flex-wrap: wrap;
-      margin-bottom: 32px;
+      margin-bottom: 36px;
     }
 
     .sec-head h2 {
       margin: 0;
-      font-family: var(--display);
-      font-size: clamp(28px, 4vw, 38px);
-      line-height: 1.1;
-      font-weight: 600;
-      letter-spacing: -0.03em;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.08;
+      font-weight: 500;
+      letter-spacing: -0.035em;
     }
 
     .sec-head p {
       margin: 0;
-      max-width: 48ch;
+      max-width: 46ch;
       color: var(--ink-2);
       font-size: 15px;
     }
@@ -389,12 +500,8 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 20px;
+      gap: 18px;
       padding: 24px;
-      border-radius: 16px;
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-top-color: var(--border-top);
     }
 
     .span-7 { grid-column: span 7; }
@@ -403,16 +510,16 @@
 
     .tile h3 {
       margin: 0 0 8px;
-      font-family: var(--display);
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
     }
 
     .tile p {
       margin: 0;
       color: var(--ink-2);
-      font-size: 14.5px;
+      font-size: 14px;
+      line-height: 1.6;
     }
 
     .tile p code {
@@ -420,14 +527,30 @@
       color: var(--ink);
     }
 
-    .tile-gif {
+    .mini-screen {
+      width: 100%;
+      aspect-ratio: 16 / 7.5;
       border-radius: 10px;
-      overflow: hidden;
-      background-color: var(--gif-bg);
+      background-color: var(--term-bg);
+      border: 1px solid var(--border);
+      display: block;
     }
 
-    .tile-gif img {
-      width: 100%;
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .chip {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-2);
     }
 
     .tile-foot {
@@ -450,42 +573,10 @@
       color: var(--ok);
     }
 
-    /* Static Braille equalizer graphic in audio tile */
-    .eq-box {
-      padding: 18px 16px;
-      border-radius: 10px;
-      background-color: var(--gif-bg);
-      border: 1px solid var(--border);
-      font-family: var(--mono);
-      font-size: 13px;
-      line-height: 1.25;
-      color: var(--accent);
-      text-align: center;
-      overflow: hidden;
-      white-space: pre;
-      user-select: none;
-    }
-
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 14px;
-    }
-
-    .chip {
-      padding: 3px 9px;
-      border-radius: 6px;
-      background-color: var(--surface-2);
-      font-family: var(--mono);
-      font-size: 12.5px;
-      color: var(--ink-2);
-    }
-
-    /* Bottom grid: Install + Controls */
+    /* Install & controls */
     .two-col {
       display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
       gap: 16px;
       align-items: stretch;
     }
@@ -496,24 +587,24 @@
       justify-content: space-between;
       gap: 12px;
       width: 100%;
-      padding: 14px 16px;
-      border-radius: 12px;
-      background-color: var(--gif-bg);
+      padding: 13px 16px;
+      border-radius: 10px;
+      background-color: var(--term-bg);
       border: 1px solid var(--border);
       color: var(--ink);
       font-family: var(--mono);
-      font-size: 13.5px;
+      font-size: 13px;
       cursor: pointer;
       text-align: left;
       transition: border-color 150ms var(--ease);
     }
 
     .cmd-block:hover {
-      border-color: var(--accent);
+      border-color: var(--border-strong);
     }
 
     .cmd-block .prompt {
-      color: var(--accent);
+      color: var(--ink-3);
       margin-right: 8px;
       user-select: none;
     }
@@ -543,7 +634,7 @@
 
     .install-note {
       margin: 12px 0 0;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--ink-3);
     }
 
@@ -555,10 +646,9 @@
     }
 
     .install-note a:hover {
-      color: var(--accent);
+      text-decoration-color: var(--ink);
     }
 
-    /* Themes inline pills */
     .theme-grid {
       display: flex;
       flex-wrap: wrap;
@@ -570,14 +660,14 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      min-height: 36px;
+      min-height: 34px;
       padding: 5px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background-color: var(--gif-bg);
+      background-color: var(--term-bg);
       color: var(--ink-2);
       font-family: var(--mono);
-      font-size: 12.5px;
+      font-size: 12px;
       cursor: pointer;
       transition: border-color 150ms var(--ease), color 150ms var(--ease);
     }
@@ -599,8 +689,8 @@
 
     .swatch i {
       display: block;
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
     }
 
@@ -609,6 +699,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      margin-top: 14px;
     }
 
     .kbd-row {
@@ -648,20 +739,32 @@
       border-radius: 6px;
       background-color: var(--surface-2);
       border: 1px solid var(--border-strong);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--ink);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 520ms var(--ease), transform 520ms var(--ease);
+    }
+
+    .js-ready .reveal:not(.is-visible) {
+      opacity: 0;
+      transform: translateY(16px);
     }
 
     /* Footer */
     footer {
-      padding: 28px 0 40px;
+      padding: 28px 0 44px;
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--ink-3);
     }
 
@@ -680,13 +783,18 @@
       .two-col { grid-template-columns: minmax(0, 1fr); }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .wrap { padding-inline: 16px; }
       .topbar { height: auto; padding-block: 14px; flex-wrap: wrap; }
-      .hero { padding: 28px 0 56px; }
-      .sec { padding: 52px 0; }
+      .hero { padding: 24px 0 60px; }
+      .sec { padding: 56px 0; }
       .seg-bar { display: flex; flex-wrap: wrap; justify-content: center; border-radius: 16px; }
+      .seg-indicator { display: none; }
+      .seg-btn.is-active { background-color: var(--surface-3); }
       .seg-btn, .nav a, .theme-pill { min-height: 44px; }
+      .stage-canvas-wrap { aspect-ratio: 16 / 10; }
+      .term-title { display: none; }
+      .stage-hints .kbd-tip { display: none; }
       .tile { padding: 20px; }
       .kbd-row { flex-direction: column; align-items: flex-start; gap: 6px; }
       .kbd-keys { justify-content: flex-start; }
@@ -695,6 +803,7 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition-duration: 0.01ms !important; }
+      .js-ready .reveal:not(.is-visible) { opacity: 1; transform: none; }
     }
   </style>
 </head>
@@ -729,44 +838,66 @@
           <a class="cta" href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
 
-        <div class="stage-wrap">
-          <div class="seg-bar" role="tablist" aria-label="Demo modes">
-            <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-demo="clock">Clock</button>
-            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-demo="echotype">Lyrics</button>
-            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-demo="text">Text FX</button>
-            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-demo="scenes">Scenes</button>
+        <div class="stage-shell">
+          <div id="mode-seg" class="seg-bar" role="tablist" aria-label="Interactive terminal demo">
+            <span class="seg-indicator" aria-hidden="true"></span>
+            <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-mode="clock">Clock</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="echotype">Lyrics</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="text">Text FX</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="donut">Donut</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="fire">Fire</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="audio">Audio</button>
           </div>
 
-          <div class="stage-window">
-            <div class="stage-media">
-              <img id="stage-img" src="assets/clock.gif" width="716" height="296" alt="tty-fx digital Braille clock">
+          <div class="rim-card stage-window">
+            <div class="term-head">
+              <div class="term-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <span id="term-title" class="term-title">tty-fx clock</span>
+              <div class="theme-dots" role="radiogroup" aria-label="Live preview theme">
+                <button type="button" class="theme-dot is-active" data-theme="mono" aria-checked="true" role="radio" title="native monochrome"><i style="background:#f5f5f7"></i></button>
+                <button type="button" class="theme-dot" data-theme="amber" aria-checked="false" role="radio" title="amber"><i style="background:#fbbf24"></i></button>
+                <button type="button" class="theme-dot" data-theme="fire" aria-checked="false" role="radio" title="fire"><i style="background:#ff8c00"></i></button>
+                <button type="button" class="theme-dot" data-theme="catppuccin" aria-checked="false" role="radio" title="catppuccin"><i style="background:#cba6f7"></i></button>
+                <button type="button" class="theme-dot" data-theme="nord" aria-checked="false" role="radio" title="nord"><i style="background:#88c0d0"></i></button>
+                <button type="button" class="theme-dot" data-theme="phosphor" aria-checked="false" role="radio" title="phosphor"><i style="background:#33ff66"></i></button>
+                <button type="button" class="theme-dot" data-theme="ocean" aria-checked="false" role="radio" title="ocean"><i style="background:#4dd0e1"></i></button>
+                <button type="button" class="theme-dot" data-theme="gruvbox" aria-checked="false" role="radio" title="gruvbox"><i style="background:#fabd2f"></i></button>
+              </div>
             </div>
+
+            <div class="stage-canvas-wrap">
+              <canvas id="stage-canvas" class="stage-canvas" aria-label="Live interactive tty-fx terminal preview"></canvas>
+            </div>
+
             <div class="stage-bar">
-              <button type="button" id="stage-cmd-btn" class="cmd-inline" data-copy="tty-fx clock -t nord">
+              <button type="button" id="stage-cmd-btn" class="cmd-inline" data-copy="tty-fx clock">
                 <span class="prompt" aria-hidden="true">$</span>
-                <span id="stage-cmd" class="t">tty-fx clock -t nord</span>
+                <span id="stage-cmd" class="t">tty-fx clock</span>
               </button>
-              <span id="stage-status" class="stage-status">click command to copy</span>
+              <div class="stage-hints">
+                <span class="kbd-tip"><kbd>1</kbd><kbd>6</kbd> mode</span>
+                <span class="kbd-tip"><kbd>t</kbd> theme</span>
+                <span class="kbd-tip"><kbd>Space</kbd> pause</span>
+                <span id="stage-status">copy</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <section id="modes" class="sec">
-        <div class="sec-head">
+        <div class="sec-head reveal">
           <h2>Six modes, one binary</h2>
-          <p>Adapts to your terminal palette by default (truecolor, 256-color, 16-color, or NO_COLOR). No runtime dependencies.</p>
+          <p>Inherits your native terminal palette by default (truecolor, 256-color, 16-color, or NO_COLOR). Zero runtime frameworks.</p>
         </div>
 
         <div class="bento">
-          <article class="tile span-7">
+          <article class="rim-card tile span-7 reveal">
             <div>
               <h3>Synced karaoke lyrics</h3>
-              <p>Reads active Linux players directly over D-Bus (MPRIS2) and fetches synced lyrics from <code>lrclib.net</code> without <code>playerctl</code> or <code>curl</code>. Also reads offline <code>.lrc</code> and Enhanced LRC files.</p>
+              <p>Talks directly to active Linux players over session D-Bus (MPRIS2) and pulls synced lyrics from <code>lrclib.net</code> without <code>playerctl</code> or <code>curl</code>. Also reads offline <code>.lrc</code> and Enhanced LRC files.</p>
             </div>
-            <div class="tile-gif">
-              <img src="assets/echotype.gif" width="716" height="336" loading="lazy" alt="tty-fx echotype live karaoke lyrics">
-            </div>
+            <canvas class="mini-screen" data-mini="echotype" aria-label="Braille karaoke lyrics preview"></canvas>
             <div class="tile-foot">
               <button type="button" class="cmd-inline" data-copy="tty-fx echotype --player spotify -t nord">
                 <span class="prompt" aria-hidden="true">$</span>
@@ -776,16 +907,12 @@
             </div>
           </article>
 
-          <article class="tile span-5">
+          <article class="rim-card tile span-5 reveal">
             <div>
               <h3>Audio spectrum visualizer</h3>
               <p>2048-sample radix-2 FFT at 60 FPS via native PipeWire (<code>pw-record</code>) or PulseAudio (<code>parec</code> + <code>pactl</code>). Aliases <code>cava</code> and <code>viz</code>.</p>
             </div>
-            <pre class="eq-box" aria-hidden="true">      ⣿         ⣿             
-    ⣶ ⣿ ⣤     ⣶ ⣿ ⣶       ⣤   
-  ⣤ ⣿ ⣿ ⣿ ⣶ ⣤ ⣿ ⣿ ⣿ ⣤   ⣶ ⣿ ⣤ 
-⣶ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣶ ⣿ ⣿ ⣿ 
-⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ ⣿ </pre>
+            <canvas class="mini-screen" data-mini="audio" aria-label="Braille FFT audio spectrum preview"></canvas>
             <div class="chip-row">
               <span class="chip">dots</span>
               <span class="chip">thin</span>
@@ -801,14 +928,12 @@
             </div>
           </article>
 
-          <article class="tile span-5">
+          <article class="rim-card tile span-5 reveal">
             <div>
               <h3>Digital clock</h3>
               <p>Large TrueType Braille digits with fixed-width slots so seconds never shift the layout, plus a date line underneath. Pass <code>--clean</code> for time only.</p>
             </div>
-            <div class="tile-gif">
-              <img src="assets/clock.gif" width="716" height="296" loading="lazy" alt="tty-fx digital clock">
-            </div>
+            <canvas class="mini-screen" data-mini="clock" aria-label="Braille digital clock preview"></canvas>
             <div class="tile-foot">
               <button type="button" class="cmd-inline" data-copy="tty-fx clock --clean">
                 <span class="prompt" aria-hidden="true">$</span>
@@ -818,7 +943,7 @@
             </div>
           </article>
 
-          <article class="tile span-7">
+          <article class="rim-card tile span-7 reveal">
             <div>
               <h3>Animated text effects</h3>
               <p>Nine looping effects inspired by TerminalTextEffects. Short 1 to 3 line text renders automatically in large TrueType Braille; piped multi-line ASCII art stays verbatim.</p>
@@ -834,9 +959,7 @@
                 <span class="chip">type</span>
               </div>
             </div>
-            <div class="tile-gif">
-              <img src="assets/text.gif" width="716" height="316" loading="lazy" alt="tty-fx animated text waves">
-            </div>
+            <canvas class="mini-screen" data-mini="text" aria-label="Animated Braille text preview"></canvas>
             <div class="tile-foot">
               <button type="button" class="cmd-inline" data-copy='tty-fx text beams "tty-fx" -t catppuccin'>
                 <span class="prompt" aria-hidden="true">$</span>
@@ -846,10 +969,10 @@
             </div>
           </article>
 
-          <article class="tile span-6">
+          <article class="rim-card tile span-6 reveal">
             <div>
               <h3>Procedural scenes</h3>
-              <p>Nine built-in mathematical animations with zero external dependencies. Switch scenes live with <code>1</code>..<code>9</code> or arrow keys.</p>
+              <p>Nine self-contained mathematical animations with zero external dependencies. Switch scenes live with <code>1</code>..<code>9</code> or arrow keys.</p>
               <div class="chip-row">
                 <span class="chip">fire</span>
                 <span class="chip">plasma</span>
@@ -862,9 +985,7 @@
                 <span class="chip">cube</span>
               </div>
             </div>
-            <div class="tile-gif">
-              <img src="assets/scenes.gif" width="716" height="356" loading="lazy" alt="tty-fx 3D rotating donut">
-            </div>
+            <canvas class="mini-screen" data-mini="donut" aria-label="3D rotating ASCII donut preview"></canvas>
             <div class="tile-foot">
               <button type="button" class="cmd-inline" data-copy='tty-fx plasma -g "#ff2200,#ffee00"'>
                 <span class="prompt" aria-hidden="true">$</span>
@@ -874,7 +995,7 @@
             </div>
           </article>
 
-          <article class="tile span-6">
+          <article class="rim-card tile span-6 reveal">
             <div>
               <h3>Video, GIFs, and images</h3>
               <p>Play local files or direct HTTP/HTTPS URLs. Images (<code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>) and GIFs decode natively in Rust; video formats (<code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code>) stream through system <code>ffmpeg</code>.</p>
@@ -888,6 +1009,7 @@
                 <span class="chip">--chars</span>
               </div>
             </div>
+            <canvas class="mini-screen" data-mini="fire" aria-label="DOOM fire procedural scene preview"></canvas>
             <div class="tile-foot">
               <button type="button" class="cmd-inline" data-copy="tty-fx clip.mp4 -m blocks --fill">
                 <span class="prompt" aria-hidden="true">$</span>
@@ -901,12 +1023,13 @@
 
       <section id="install" class="sec">
         <div class="two-col">
-          <div class="tile">
+          <div class="rim-card tile reveal">
             <div>
               <h3>Install &amp; themes</h3>
               <p style="margin-bottom:16px">Single stripped Rust binary. Run <code>tty-fx --init-config</code> for <code>~/.config/tty-fx/config.toml</code>.</p>
 
-              <div class="seg-bar" role="tablist" aria-label="Install method">
+              <div id="inst-seg" class="seg-bar" role="tablist" aria-label="Install method">
+                <span class="seg-indicator" aria-hidden="true"></span>
                 <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-inst="cargo">Cargo</button>
                 <button type="button" class="seg-btn" role="tab" aria-selected="false" data-inst="arch">Arch</button>
                 <button type="button" class="seg-btn" role="tab" aria-selected="false" data-inst="source">Source</button>
@@ -918,7 +1041,7 @@
               </button>
 
               <p class="install-note">
-                Prebuilt Linux <code>x86_64</code> tarballs are available on <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
+                Prebuilt Linux <code>x86_64</code> tarballs are on <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
               </p>
 
               <div class="theme-grid" aria-label="Built-in themes">
@@ -933,10 +1056,10 @@
             </div>
           </div>
 
-          <div class="tile">
+          <div class="rim-card tile reveal">
             <div>
               <h3>Controls</h3>
-              <div class="kbd-list" style="margin-top:14px">
+              <div class="kbd-list">
                 <div class="kbd-row">
                   <span class="kbd-label">Quit / pause / color</span>
                   <span class="kbd-keys"><kbd>q</kbd><kbd>Space</kbd><kbd>c</kbd></span>
@@ -983,58 +1106,499 @@
 
   <script>
     (() => {
-      const DEMOS = {
-        clock: { src: "assets/clock.gif", w: 716, h: 296, cmd: "tty-fx clock -t nord", alt: "tty-fx digital Braille clock" },
-        echotype: { src: "assets/echotype.gif", w: 716, h: 336, cmd: "tty-fx echotype", alt: "tty-fx synced karaoke lyrics" },
-        text: { src: "assets/text.gif", w: 716, h: 316, cmd: 'tty-fx text waves "nyavke"', alt: "tty-fx animated Braille text waves" },
-        scenes: { src: "assets/scenes.gif", w: 716, h: 356, cmd: "tty-fx donut", alt: "tty-fx rotating 3D donut" }
+      document.documentElement.classList.add("js-ready");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Exact RGB stops from src/palette.rs
+      const PALETTES = {
+        mono: [[72, 72, 78], [140, 140, 148], [206, 206, 212], [245, 245, 247]],
+        amber: [[60, 26, 0], [160, 78, 0], [230, 140, 14], [251, 191, 36], [254, 243, 199]],
+        fire: [[48, 4, 0], [160, 24, 0], [230, 72, 0], [255, 148, 0], [255, 224, 96], [255, 255, 255]],
+        catppuccin: [[54, 56, 82], [137, 180, 250], [203, 166, 247], [245, 194, 231], [235, 240, 252]],
+        nord: [[64, 74, 92], [94, 129, 172], [129, 161, 193], [136, 192, 208], [236, 239, 244]],
+        phosphor: [[8, 44, 14], [0, 118, 36], [0, 196, 60], [64, 255, 118], [210, 255, 226]],
+        ocean: [[12, 34, 62], [18, 86, 138], [30, 144, 232], [77, 208, 225], [224, 247, 250]],
+        gruvbox: [[64, 60, 56], [204, 36, 29], [215, 153, 33], [250, 189, 47], [251, 241, 199]]
+      };
+      const THEME_ORDER = Object.keys(PALETTES);
+
+      function sample(theme, t) {
+        const stops = PALETTES[theme] || PALETTES.mono;
+        const c = Math.max(0, Math.min(1, t));
+        const s = c * (stops.length - 1);
+        const i = Math.min(Math.floor(s), stops.length - 2);
+        const f = s - i;
+        const a = stops[i];
+        const b = stops[i + 1];
+        return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
+      }
+
+      // 5x7 crisp dot-matrix glyph map for authentic Braille-dot rendering
+      const GLYPHS = {
+        "0": [0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E],
+        "1": [0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E],
+        "2": [0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F],
+        "3": [0x0E, 0x11, 0x01, 0x06, 0x01, 0x11, 0x0E],
+        "4": [0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02],
+        "5": [0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E],
+        "6": [0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E],
+        "7": [0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
+        "8": [0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E],
+        "9": [0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C],
+        ":": [0x00, 0x04, 0x04, 0x00, 0x04, 0x04, 0x00],
+        "-": [0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00],
+        " ": [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+        "A": [0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11],
+        "B": [0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E],
+        "C": [0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E],
+        "D": [0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C],
+        "E": [0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F],
+        "F": [0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10],
+        "G": [0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F],
+        "H": [0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11],
+        "I": [0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E],
+        "K": [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11],
+        "L": [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F],
+        "M": [0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11],
+        "N": [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11],
+        "O": [0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
+        "P": [0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10],
+        "R": [0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11],
+        "S": [0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E],
+        "T": [0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
+        "U": [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
+        "V": [0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04],
+        "W": [0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11],
+        "X": [0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11],
+        "Y": [0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04],
+        "Z": [0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F]
       };
 
+      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const LYRIC_LINES = [
+        ["MIDNIGHT", "TERMINAL"],
+        ["LYRICS SYNCED", "IN BRAILLE"],
+        ["LIVE OVER", "MPRIS DBUS"]
+      ];
+
+      function drawDotString(ctx, text, cx, cy, dotPitch, dotRadius, colorFn, offsetFn) {
+        const up = text.toUpperCase();
+        const colsPerChar = 6;
+        const totalCols = up.length * colsPerChar - 1;
+        const startX = cx - (totalCols * dotPitch) / 2;
+        const startY = cy - (7 * dotPitch) / 2;
+        let idx = 0;
+        for (let ci = 0; ci < up.length; ci++) {
+          const ch = up[ci];
+          const bmp = GLYPHS[ch] || GLYPHS[" "];
+          const charFrac = up.length > 1 ? ci / (up.length - 1) : 0.5;
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 5; c++) {
+              if ((bmp[r] >> (4 - c)) & 1) {
+                const gx = ci * colsPerChar + c;
+                const xNorm = gx / Math.max(1, totalCols - 1);
+                const off = offsetFn ? offsetFn(gx, r, ci) : [0, 0];
+                ctx.fillStyle = colorFn(xNorm, r / 6, charFrac, ch, idx);
+                ctx.beginPath();
+                ctx.arc(
+                  startX + gx * dotPitch + off[0],
+                  startY + r * dotPitch + off[1],
+                  dotRadius,
+                  0,
+                  Math.PI * 2
+                );
+                ctx.fill();
+                idx++;
+              }
+            }
+          }
+        }
+      }
+
+      // PSX DOOM fire state per canvas
+      function createFireState(w, h) {
+        const heat = new Uint8Array(w * h);
+        for (let x = 0; x < w; x++) heat[(h - 1) * w + x] = 255;
+        return { w, h, heat };
+      }
+
+      function stepFire(st) {
+        const { w, h, heat } = st;
+        const coolMax = Math.max(4, Math.min(20, Math.floor(260 / Math.max(8, h))));
+        for (let y = 1; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const src = heat[y * w + x];
+            const decay = Math.floor(Math.random() * (coolMax + 1));
+            const drift = Math.floor(Math.random() * 3) - 1;
+            const nx = Math.max(0, Math.min(w - 1, x + drift));
+            heat[(y - 1) * w + nx] = src > decay ? src - decay : 0;
+          }
+        }
+        for (let x = 0; x < w; x++) {
+          heat[(h - 1) * w + x] = 215 + Math.floor(Math.random() * 41);
+        }
+      }
+
+      function renderScene(ctx, W, H, mode, theme, t, state) {
+        ctx.fillStyle = "#08080a";
+        ctx.fillRect(0, 0, W, H);
+        const monoFont = `${Math.max(10, Math.round(W * 0.0145))}px "Geist Mono", "JetBrains Mono", monospace`;
+
+        if (mode === "clock") {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, "0");
+          const mm = String(now.getMinutes()).padStart(2, "0");
+          const ss = String(now.getSeconds()).padStart(2, "0");
+          const blink = Math.floor(t * 2) % 2 === 0;
+          const timeStr = `${hh}:${mm}:${ss}`;
+          const pitch = Math.min(W / 54, H / 13.5);
+          const rad = Math.max(1.25, pitch * 0.36);
+          drawDotString(
+            ctx,
+            timeStr,
+            W * 0.5,
+            H * 0.46,
+            pitch,
+            rad,
+            (xNorm, _y, _cf, ch) => {
+              if (ch === ":" && !blink) return "rgba(255,255,255,0.18)";
+              return sample(theme, 0.35 + xNorm * 0.65);
+            }
+          );
+          const dateStr = `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+          ctx.font = monoFont;
+          ctx.textAlign = "center";
+          ctx.fillStyle = "rgba(255,255,255,0.42)";
+          ctx.fillText(dateStr, W * 0.5, H * 0.84);
+        } else if (mode === "echotype") {
+          const cycle = 7.5;
+          const local = t % cycle;
+          const seg = Math.floor(local / 2.5) % LYRIC_LINES.length;
+          const progress = (local % 2.5) / 2.2;
+          const pair = LYRIC_LINES[seg];
+          const pitch = Math.min(W / 86, H / 24);
+          const rad = Math.max(1.05, pitch * 0.36);
+
+          ctx.font = monoFont;
+          ctx.textAlign = "center";
+          ctx.fillStyle = "rgba(255,255,255,0.38)";
+          ctx.fillText("> spotify  mpris2", W * 0.5, H * 0.14);
+
+          const split = 0.52;
+          const p1 = Math.max(0, Math.min(1, progress / split));
+          const p2 = Math.max(0, Math.min(1, (progress - split) / (1 - split)));
+
+          drawDotString(ctx, pair[0], W * 0.5, H * 0.38, pitch, rad, (xNorm) =>
+            xNorm <= p1 ? sample(theme, 0.45 + xNorm * 0.55) : "rgba(255,255,255,0.18)"
+          );
+          drawDotString(ctx, pair[1], W * 0.5, H * 0.64, pitch, rad, (xNorm) =>
+            xNorm <= p2 ? sample(theme, 0.45 + xNorm * 0.55) : "rgba(255,255,255,0.18)"
+          );
+
+          const sec = String(Math.floor(local)).padStart(2, "0");
+          ctx.fillStyle = "rgba(255,255,255,0.38)";
+          ctx.fillText(`00:${sec} / 00:08`, W * 0.5, H * 0.9);
+        } else if (mode === "text") {
+          const pitch = Math.min(W / 44, H / 12.5);
+          const rad = Math.max(1.3, pitch * 0.37);
+          const amp = pitch * 1.15;
+          drawDotString(
+            ctx,
+            "TTY-FX",
+            W * 0.5,
+            H * 0.5,
+            pitch,
+            rad,
+            (xNorm, yNorm) => {
+              const wave = 0.5 + 0.5 * Math.sin(t * 2.8 - xNorm * 4.5 + yNorm * 1.2);
+              return sample(theme, 0.28 + wave * 0.72);
+            },
+            (gx, _r) => [0, Math.sin(t * 3.6 - gx * 0.26) * amp]
+          );
+        } else if (mode === "donut") {
+          const cols = Math.max(40, Math.floor(W / 10));
+          const rows = Math.max(16, Math.floor(H / 16));
+          const zbuf = new Float32Array(cols * rows);
+          const lbuf = new Float32Array(cols * rows);
+          const A = t * 1.15;
+          const B = t * 0.65;
+          const cosA = Math.cos(A), sinA = Math.sin(A);
+          const cosB = Math.cos(B), sinB = Math.sin(B);
+          const K2 = 5.0;
+          const K1 = Math.min(cols * 0.36, rows * 0.72) * 1.75;
+
+          for (let theta = 0; theta < 6.28; theta += 0.08) {
+            const cost = Math.cos(theta), sint = Math.sin(theta);
+            for (let phi = 0; phi < 6.28; phi += 0.03) {
+              const cosp = Math.cos(phi), sinp = Math.sin(phi);
+              const circlex = 2.0 + cost;
+              const circley = sint;
+              const x = circlex * (cosB * cosp + sinA * sinB * sinp) - circley * cosA * sinB;
+              const y = circlex * (sinB * cosp - sinA * cosB * sinp) + circley * cosA * cosB;
+              const z = K2 + cosA * circlex * sinp + circley * sinA;
+              const ooz = 1 / z;
+              const xp = Math.floor(cols / 2 + K1 * ooz * x);
+              const yp = Math.floor(rows / 2 - K1 * ooz * y * 0.54);
+              const L = cosp * cost * sinB - cosA * cost * sinp - sinA * sint + cosB * (cosA * sint - cost * sinA * sinp);
+              if (L > 0 && xp >= 0 && xp < cols && yp >= 0 && yp < rows) {
+                const idx = yp * cols + xp;
+                if (ooz > zbuf[idx]) {
+                  zbuf[idx] = ooz;
+                  lbuf[idx] = L;
+                }
+              }
+            }
+          }
+
+          const chars = ".,-~:;=!*#$@";
+          const cellW = W / cols;
+          const cellH = H / rows;
+          ctx.font = `${Math.max(10, Math.round(cellH * 0.88))}px "Geist Mono", "JetBrains Mono", monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              const L = lbuf[y * cols + x];
+              if (L > 0) {
+                const n = Math.min(1, L / 1.41);
+                const ch = chars[Math.min(chars.length - 1, Math.floor(n * chars.length))];
+                ctx.fillStyle = sample(theme, 0.25 + n * 0.75);
+                ctx.fillText(ch, (x + 0.5) * cellW, (y + 0.5) * cellH);
+              }
+            }
+          }
+          ctx.textBaseline = "alphabetic";
+        } else if (mode === "fire") {
+          const cols = Math.max(44, Math.floor(W / 11));
+          const rows = Math.max(16, Math.floor(H / 14));
+          if (!state.fire || state.fire.w !== cols || state.fire.h !== rows) {
+            state.fire = createFireState(cols, rows);
+            for (let k = 0; k < 28; k++) stepFire(state.fire);
+          }
+          if (!state.frozen) stepFire(state.fire);
+          const ramp = " .:-=+*#%@";
+          const cellW = W / cols;
+          const cellH = H / rows;
+          const fireTheme = theme === "mono" ? "fire" : theme;
+          ctx.font = `${Math.max(10, Math.round(cellH * 0.92))}px "Geist Mono", "JetBrains Mono", monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              const v = state.fire.heat[y * cols + x] / 255;
+              if (v > 0.06) {
+                const ch = ramp[Math.min(ramp.length - 1, Math.floor(v * ramp.length))];
+                ctx.fillStyle = sample(fireTheme, v);
+                ctx.fillText(ch, (x + 0.5) * cellW, (y + 0.5) * cellH);
+              }
+            }
+          }
+          ctx.textBaseline = "alphabetic";
+        } else if (mode === "audio") {
+          const bars = Math.max(20, Math.floor(W / 24));
+          const rows = 9;
+          const padX = W * 0.08;
+          const padY = H * 0.16;
+          const usableW = W - padX * 2;
+          const usableH = H - padY * 2;
+          const barW = usableW / bars;
+          const dotPitchX = Math.max(3, barW * 0.24);
+          const dotPitchY = usableH / (rows * 2.2);
+          const rad = Math.max(1.2, Math.min(dotPitchX, dotPitchY) * 0.34);
+
+          for (let i = 0; i < bars; i++) {
+            const f = i / bars;
+            const bass = Math.exp(-f * 3.1) * (0.56 + 0.42 * Math.sin(t * 2.6 + i * 0.5));
+            const mid = Math.exp(-Math.pow((f - 0.42) * 4.2, 2)) * (0.48 + 0.42 * Math.cos(t * 3.4 - i * 0.65));
+            const hi = Math.exp(-Math.pow((f - 0.78) * 5.0, 2)) * (0.34 + 0.36 * Math.sin(t * 4.5 + i * 0.95));
+            const lvl = Math.max(0.1, Math.min(0.98, bass + mid + hi));
+            const activeDots = Math.round(lvl * rows * 2);
+            const cx = padX + (i + 0.5) * barW;
+
+            for (let d = 0; d < activeDots; d++) {
+              const yNorm = d / (rows * 2);
+              const y = H - padY - d * dotPitchY;
+              ctx.fillStyle = sample(theme, 0.28 + yNorm * 0.72);
+              for (const dx of [-dotPitchX * 0.55, dotPitchX * 0.55]) {
+                ctx.beginPath();
+                ctx.arc(cx + dx, y, rad, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+      }
+
+      // Main Hero Canvas controller
+      const MODE_ORDER = ["clock", "echotype", "text", "donut", "fire", "audio"];
+      const MODE_BASE_CMD = {
+        clock: "tty-fx clock",
+        echotype: "tty-fx echotype",
+        text: 'tty-fx text waves "tty-fx"',
+        donut: "tty-fx donut",
+        fire: "tty-fx fire",
+        audio: "tty-fx cava"
+      };
+
+      let currentMode = "clock";
+      let currentTheme = "mono";
+      let paused = false;
+      let simTime = 1.6;
+      const heroState = {};
+
+      const stageCanvas = document.getElementById("stage-canvas");
+      const stageCtx = stageCanvas ? stageCanvas.getContext("2d") : null;
+      const termTitle = document.getElementById("term-title");
+      const stageCmd = document.getElementById("stage-cmd");
+      const stageCmdBtn = document.getElementById("stage-cmd-btn");
+      const stageStatus = document.getElementById("stage-status");
+
+      function sizeCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.round(rect.width * dpr));
+        const h = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w: rect.width, h: rect.height, dpr };
+      }
+
+      function updateIndicator(bar) {
+        const ind = bar.querySelector(".seg-indicator");
+        const active = bar.querySelector(".seg-btn.is-active");
+        if (!ind || !active) return;
+        ind.style.width = `${active.offsetWidth}px`;
+        ind.style.transform = `translateX(${active.offsetLeft}px)`;
+        ind.style.opacity = "1";
+      }
+
+      function syncCommandUI() {
+        const base = MODE_BASE_CMD[currentMode] || "tty-fx";
+        const cmd = currentTheme === "mono" ? base : `${base} -t ${currentTheme}`;
+        if (termTitle) termTitle.textContent = cmd;
+        if (stageCmd) stageCmd.textContent = cmd;
+        if (stageCmdBtn) stageCmdBtn.dataset.copy = cmd;
+      }
+
+      function setMode(mode) {
+        if (!MODE_BASE_CMD[mode]) return;
+        currentMode = mode;
+        const bar = document.getElementById("mode-seg");
+        bar.querySelectorAll(".seg-btn").forEach((b) => {
+          const on = b.dataset.mode === mode;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        updateIndicator(bar);
+        syncCommandUI();
+        drawHero();
+      }
+
+      function setTheme(theme) {
+        if (!PALETTES[theme]) return;
+        currentTheme = theme;
+        document.querySelectorAll(".theme-dot").forEach((d) => {
+          const on = d.dataset.theme === theme;
+          d.classList.toggle("is-active", on);
+          d.setAttribute("aria-checked", on ? "true" : "false");
+        });
+        syncCommandUI();
+        drawHero();
+        drawMinis();
+      }
+
+      function drawHero() {
+        if (!stageCanvas || !stageCtx) return;
+        const { w, h, dpr } = sizeCanvas(stageCanvas);
+        stageCtx.save();
+        stageCtx.scale(dpr, dpr);
+        heroState.frozen = paused || reducedMotion;
+        renderScene(stageCtx, w, h, currentMode, currentTheme, simTime, heroState);
+        stageCtx.restore();
+      }
+
+      // Bento mini previews (crisp Retina static snapshots + theme-reactive)
+      const miniCanvases = Array.from(document.querySelectorAll(".mini-screen"));
+      const miniStates = miniCanvases.map(() => ({ frozen: false }));
+      const MINI_THEMES = {
+        echotype: "nord",
+        audio: "ocean",
+        clock: "mono",
+        text: "catppuccin",
+        donut: "amber",
+        fire: "fire"
+      };
+
+      function drawMinis() {
+        miniCanvases.forEach((canvas, idx) => {
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return;
+          const mode = canvas.dataset.mini;
+          const { w, h, dpr } = sizeCanvas(canvas);
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          const th = currentTheme === "mono" ? (MINI_THEMES[mode] || "mono") : currentTheme;
+          miniStates[idx].frozen = false;
+          renderScene(ctx, w, h, mode, th, 1.35 + idx * 0.4, miniStates[idx]);
+          ctx.restore();
+        });
+      }
+
+      // Bind mode buttons
+      document.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+
+      // Bind theme dots
+      document.querySelectorAll(".theme-dot").forEach((dot) => {
+        dot.addEventListener("click", () => setTheme(dot.dataset.theme));
+      });
+
+      // Bind install segmented control
       const INSTALL = {
         cargo: "cargo install tty-fx",
         arch: "git clone https://github.com/nyavke-abs/tty-fx.git && cd tty-fx && makepkg -si",
         source: 'git clone https://github.com/nyavke-abs/tty-fx.git && cd tty-fx && PREFIX="$HOME/.local" ./install.sh'
       };
-
-      const stageImg = document.getElementById("stage-img");
-      const stageCmd = document.getElementById("stage-cmd");
-      const stageBtn = document.getElementById("stage-cmd-btn");
-      const stageStatus = document.getElementById("stage-status");
-
-      document.querySelectorAll("[data-demo]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const d = DEMOS[btn.dataset.demo];
-          if (!d) return;
-          document.querySelectorAll("[data-demo]").forEach((b) => {
-            const on = b === btn;
-            b.classList.toggle("is-active", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-          });
-          stageImg.src = d.src;
-          stageImg.width = d.w;
-          stageImg.height = d.h;
-          stageImg.alt = d.alt;
-          stageCmd.textContent = d.cmd;
-          stageBtn.dataset.copy = d.cmd;
-        });
-      });
-
+      const instBar = document.getElementById("inst-seg");
       const instCmd = document.getElementById("inst-cmd");
       const instBtn = document.getElementById("inst-cmd-btn");
       document.querySelectorAll("[data-inst]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const cmd = INSTALL[btn.dataset.inst];
           if (!cmd) return;
-          document.querySelectorAll("[data-inst]").forEach((b) => {
+          instBar.querySelectorAll(".seg-btn").forEach((b) => {
             const on = b === btn;
             b.classList.toggle("is-active", on);
             b.setAttribute("aria-selected", on ? "true" : "false");
           });
+          updateIndicator(instBar);
           instCmd.textContent = cmd;
           instBtn.dataset.copy = cmd;
         });
       });
 
+      // Keyboard shortcuts right on the page (1-6, t, Space)
+      window.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        if (e.key >= "1" && e.key <= "6") {
+          setMode(MODE_ORDER[Number(e.key) - 1]);
+        } else if (e.key === "t" || e.key === "T") {
+          const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length];
+          setTheme(next);
+        } else if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {
+          e.preventDefault();
+          paused = !paused;
+          if (stageStatus) stageStatus.textContent = paused ? "paused" : "copy";
+        }
+      });
+
+      // Copy handler
       document.querySelectorAll("[data-copy]").forEach((el) => {
         el.addEventListener("click", async () => {
           const text = el.dataset.copy || "";
@@ -1044,12 +1608,11 @@
           } catch {
             return;
           }
-          if (el === stageBtn && stageStatus) {
-            const orig = stageStatus.textContent;
+          if (el === stageCmdBtn && stageStatus) {
             stageStatus.textContent = "copied";
             stageStatus.classList.add("copied");
             setTimeout(() => {
-              stageStatus.textContent = orig;
+              stageStatus.textContent = paused ? "paused" : "copy";
               stageStatus.classList.remove("copied");
             }, 1200);
             return;
@@ -1070,6 +1633,64 @@
           }, 1200);
         });
       });
+
+      // Cursor specular rim highlight on cards
+      if (!reducedMotion) {
+        document.querySelectorAll(".rim-card").forEach((card) => {
+          card.addEventListener("pointermove", (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+            card.style.setProperty("--my", `${e.clientY - r.top}px`);
+          });
+        });
+      }
+
+      // Scroll reveal
+      const reveals = document.querySelectorAll(".reveal");
+      if (!reducedMotion && "IntersectionObserver" in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((en) => {
+              if (en.isIntersecting) {
+                en.target.classList.add("is-visible");
+                io.unobserve(en.target);
+              }
+            });
+          },
+          { threshold: 0.08 }
+        );
+        reveals.forEach((el) => io.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add("is-visible"));
+      }
+
+      // Initial layout + 60fps loop
+      function initLayout() {
+        updateIndicator(document.getElementById("mode-seg"));
+        updateIndicator(instBar);
+        drawHero();
+        drawMinis();
+      }
+
+      window.addEventListener("resize", initLayout);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(initLayout);
+      }
+      initLayout();
+
+      if (!reducedMotion) {
+        let last = performance.now();
+        function frame(now) {
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          if (!paused) {
+            simTime += dt;
+            drawHero();
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
     })();
   </script>
 </body>
