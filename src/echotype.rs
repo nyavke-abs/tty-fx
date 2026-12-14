@@ -85,7 +85,7 @@ pub fn run(mut opts: EchoTypeOptions) -> Result<(), String> {
         let path = Path::new(&input);
         if path.exists() && path.is_file() {
             let content = fs::read_to_string(path)
-                .map_err(|e| format!("не удалось прочитать {}: {e}", path.display()))?;
+                .map_err(|e| format!("failed to read {}: {e}", path.display()))?;
             let lines = parse_lrc(&content);
             if !lines.is_empty() {
                 let title = path
@@ -104,7 +104,7 @@ pub fn run(mut opts: EchoTypeOptions) -> Result<(), String> {
         let mut piped = String::new();
         io::stdin()
             .read_to_string(&mut piped)
-            .map_err(|e| format!("ошибка чтения stdin: {e}"))?;
+            .map_err(|e| format!("failed to read stdin: {e}"))?;
         if !piped.trim().is_empty() {
             return run_text_karaoke(&piped, opts, ttf.as_ref());
         }
@@ -199,7 +199,7 @@ fn run_local_lrc(
             &opts,
             ttf,
         )
-        .map_err(|e| format!("ошибка вывода: {e}"))?;
+        .map_err(|e| format!("output error: {e}"))?;
     }
 
     Ok(())
@@ -207,7 +207,7 @@ fn run_local_lrc(
 
 fn run_live_lyrics(mut opts: EchoTypeOptions, ttf: Option<&TrueTypeFont>) -> Result<(), String> {
     let conn = Connection::session()
-        .map_err(|e| format!("не удалось подключиться к сессионному D-Bus (MPRIS): {e}"))?;
+        .map_err(|e| format!("failed to connect to session D-Bus (MPRIS): {e}"))?;
 
     let http_cfg = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(6)))
@@ -285,7 +285,7 @@ fn run_live_lyrics(mut opts: EchoTypeOptions, ttf: Option<&TrueTypeFont>) -> Res
                             cols as usize,
                             rows as usize,
                             &format_track_header(&fresh.artist, &fresh.title),
-                            "ищу субтитры...",
+                            "searching for lyrics...",
                             &opts,
                         );
                         let fetched = fetch_lrclib(&agent, &fresh);
@@ -316,24 +316,24 @@ fn run_live_lyrics(mut opts: EchoTypeOptions, ttf: Option<&TrueTypeFont>) -> Res
                 &opts,
                 ttf,
             )
-            .map_err(|e| format!("ошибка вывода: {e}"))?;
+            .map_err(|e| format!("output error: {e}"))?;
         } else {
             draw_status_screen(
                 &mut stdout,
                 cols as usize,
                 rows as usize,
                 "tty-fx echotype",
-                "нет активного плеера, включи музыку",
+                "no active player, start playing music",
                 &opts,
             )
-            .map_err(|e| format!("ошибка вывода: {e}"))?;
+            .map_err(|e| format!("output error: {e}"))?;
         }
     }
 
     Ok(())
 }
 
-// Напрямую читает активный медиаплеер через MPRIS2 на сессионном D-Bus без playerctl.
+// Directly queries active media players over session D-Bus (MPRIS2) without playerctl.
 fn query_mpris(conn: &Connection, filter: Option<&str>) -> Option<TrackInfo> {
     let dbus = Proxy::new(
         conn,
@@ -444,7 +444,7 @@ fn extract_micros(meta: &HashMap<String, OwnedValue>, key: &str) -> Option<i64> 
     }
 }
 
-// Сначала ищем строго синхронизированные LRC во всех запросах, и только при их отсутствии раскладываем обычный текст по длительности трека.
+// Prefer strictly synced LRC across queries, falling back to plain lyrics distributed over track duration.
 fn fetch_lrclib(agent: &ureq::Agent, track: &TrackInfo) -> LyricsData {
     let mut plain_backup: Option<String> = None;
 
@@ -605,7 +605,7 @@ fn duration_diff(target: Option<f64>, candidate: Option<f64>) -> f64 {
     }
 }
 
-// Отсеивает чужие треки с тем же названием, проверяя совпадение исполнителя, названия и длины.
+// Reject unrelated tracks with matching titles by checking artist, title, and duration.
 fn matches_track(item: &LrcLibResponse, track: &TrackInfo) -> bool {
     if let (Some(t), Some(d)) = (track.duration_secs, item.duration) {
         if (t - d).abs() > 25.0 {
@@ -805,7 +805,7 @@ fn draw_karaoke_screen<W: Write>(
             }
         }
         None => {
-            write_centered_dim(&mut buf, rows / 2, cols, "текст для этого трека не найден");
+            write_centered_dim(&mut buf, rows / 2, cols, "lyrics not found for this track");
         }
     }
 
@@ -829,7 +829,7 @@ fn draw_karaoke_screen<W: Write>(
     writer.flush()
 }
 
-// Ограничивает длительность заливки темпом песни, учитывает паузы на знаках препинания и пословные теги LRC.
+// Clamp sweep duration to song tempo, honoring punctuation pauses and word-level LRC tags.
 fn resolve_karaoke_state<'a>(
     lines: &'a [LyricLine],
     idx: usize,
@@ -860,7 +860,7 @@ fn resolve_karaoke_state<'a>(
     let pauses = count_mid_pauses(&cur.text) as f64;
     let natural_dur = (chars / cps + pauses * 0.45).clamp(0.8, 6.0);
 
-    // Считаем паузу проигрышем только если она заметно длиннее самой строки.
+    // Treat a gap as an instrumental break only when noticeably longer than the line itself.
     let break_threshold = (natural_dur * 1.9).max(natural_dur + 3.2);
     let sing_dur = if gap > break_threshold {
         (natural_dur * 1.15).min(gap * 0.9)
@@ -919,7 +919,7 @@ fn count_mid_pauses(text: &str) -> usize {
     pauses
 }
 
-// Замедляет ход заливки на запятых и паузах внутри строки, чтобы ритм был ближе к речи.
+// Slow down the sweep on commas and pauses so the pacing follows natural speech.
 fn weighted_progress(text: &str, linear_p: f64) -> f64 {
     let chars: Vec<char> = text.chars().collect();
     let n = chars.len();
@@ -978,7 +978,7 @@ fn estimate_song_cps(lines: &[LyricLine]) -> f64 {
     rates[rates.len() / 2].clamp(8.0, 26.0)
 }
 
-// Рисует текущую строку TrueType-шрифтом через 2x4 Брайль, либо резервным пиксельным шрифтом 5x7.
+// Render the active line with a TrueType font in 2x4 Braille, or fall back to the 5x7 pixel font.
 #[allow(clippy::too_many_arguments)]
 fn draw_big_karaoke(
     buf: &mut String,
@@ -1232,7 +1232,7 @@ fn render_ttf_paged(
         return;
     }
 
-    // Разбиваем длинную фразу на статичные страницы без бегущей строки, чтобы Брайль не рябил.
+    // Split long lines into static pages without horizontal scrolling so Braille dots don't shimmer.
     let mut pages: Vec<(usize, usize)> = Vec::new();
     let mut start = 0usize;
     while start < rasters.len() {
@@ -1520,7 +1520,7 @@ fn resolve_active_fg(palette: Option<&Palette>, mode: ColorMode) -> String {
         return "\x1b[1m".to_string();
     }
     let Some(pal) = palette else {
-        // Без темы используем родной жирный цвет терминала, чтобы текст работал и на тёмной, и на светлой теме.
+        // Without a theme, use native bold terminal color so text works on both dark and light backgrounds.
         return "\x1b[1m".to_string();
     };
     let (r, g, b) = pal.sample(0.90);

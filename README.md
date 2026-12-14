@@ -1,7 +1,5 @@
 # tty-fx
 
-English | [Русский](README.ru.md)
-
 Single-binary Rust terminal tool for video, GIFs, images, procedural ASCII scenes, animated text effects, a digital clock, live synced karaoke lyrics, and a `cava`-style audio visualizer.
 
 Without `-t` or `-g`, `tty-fx` inherits your terminal's native foreground palette and adapts color depth automatically (truecolor, 256-color, 16-color ANSI, or monochrome when `NO_COLOR` is set). Pass `--mono` for classic black-and-white ASCII.
@@ -30,7 +28,7 @@ Prebuilt Linux `x86_64` tarballs are available on the [Releases](https://github.
 
 ### From source
 
-Requires Rust (2024 edition) and `cmake`. The install script builds the release binary and installs both English and Russian `man` pages:
+Requires Rust (2024 edition) and `cmake`. The install script builds the release binary and installs the `man` page:
 
 ```sh
 git clone https://github.com/nyavke-abs/tty-fx.git
@@ -52,7 +50,6 @@ After installation, read the manual with:
 
 ```sh
 man tty-fx
-LANG=ru_RU.UTF-8 man tty-fx
 ```
 
 ## Modes
@@ -110,7 +107,7 @@ echo "hello terminal" | tty-fx echotype --speed 20
 
 ### Clock (`clock`)
 
-Large TrueType Braille digital clock with fixed-width digit slots (so the layout doesn't jitter as seconds tick) and a local date line underneath. Weekday and month names follow your system locale (`LC_ALL`, `LC_TIME`, `LANG`).
+Large TrueType Braille digital clock with fixed-width digit slots (so the layout doesn't jitter as seconds tick) and a local date line underneath.
 
 ```sh
 tty-fx clock

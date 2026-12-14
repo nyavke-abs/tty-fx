@@ -48,7 +48,7 @@ impl Frame {
         (self.pixels[idx], self.pixels[idx + 1], self.pixels[idx + 2])
     }
 
-    // Вписывает исходный кадр в сетку терминала с учётом пропорций символьной ячейки.
+    // Fits the source frame into the terminal grid while preserving cell aspect ratio.
     pub fn fit_into(&self, dst_w: usize, dst_h: usize, fill: bool, cell_aspect: f32) -> Frame {
         let mut out = Frame::new(dst_w, dst_h);
         if self.width == 0 || self.height == 0 || dst_w == 0 || dst_h == 0 {

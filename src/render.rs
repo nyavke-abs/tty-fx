@@ -12,7 +12,7 @@ const DENSE_RAMP: &[char] = &[
     'h', 'a', 'o', '*', '#', 'M', 'W', '&', '8', '%', 'B', '@', '$',
 ];
 
-// Матрица Бейера 4x4 для дизеринга в режиме шрифта Брайля.
+// 4x4 Bayer matrix for dithering in Braille mode.
 const BAYER_4X4: [[f32; 4]; 4] = [
     [0.0 / 16.0, 8.0 / 16.0, 2.0 / 16.0, 10.0 / 16.0],
     [12.0 / 16.0, 4.0 / 16.0, 14.0 / 16.0, 6.0 / 16.0],
@@ -20,7 +20,7 @@ const BAYER_4X4: [[f32; 4]; 4] = [
     [15.0 / 16.0, 7.0 / 16.0, 13.0 / 16.0, 5.0 / 16.0],
 ];
 
-// Битовые смещения точек Брайля в Unicode (U+2800..U+28FF): левая колонка, затем правая.
+// Unicode Braille dot bit masks (U+2800..U+28FF): left column, then right column.
 const BRAILLE_BITS: [[u8; 4]; 2] = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]];
 
 const ANSI16_RGB: [(u8, u8, u8); 16] = [
@@ -60,7 +60,7 @@ impl ColorMode {
             "16" | "ansi16" => Ok(Self::Ansi16),
             "mono" | "none" | "off" => Ok(Self::Mono),
             _ => Err(format!(
-                "неизвестный color_mode '{s}', доступны: auto, truecolor, 256, 16, mono"
+                "unknown color_mode '{s}', available: auto, truecolor, 256, 16, mono"
             )),
         }
     }
@@ -116,7 +116,7 @@ impl Charset {
             "blocks" => Ok(Self::Blocks),
             "braille" => Ok(Self::Braille),
             _ => Err(format!(
-                "неизвестный charset '{s}', доступны: ascii, dense, blocks, braille"
+                "unknown charset '{s}', available: ascii, dense, blocks, braille"
             )),
         }
     }
@@ -139,7 +139,7 @@ impl Charset {
         }
     }
 
-    // Обычная ячейка терминала примерно вдвое выше своей ширины.
+    // A typical terminal cell is roughly twice as tall as it is wide.
     pub fn cell_aspect(&self) -> f32 {
         match self {
             Self::Ascii | Self::Dense | Self::Custom(_) => 0.5,
@@ -364,7 +364,7 @@ impl Renderer {
         use std::fmt::Write as _;
 
         self.out_buf.clear();
-        // Синхронизированный вывод DEC 2026 убирает разрывы кадра в современных терминалах и безопасно игнорируется старыми.
+        // DEC 2026 synchronized output prevents tearing in modern terminals and is safely ignored by older ones.
         self.out_buf.push_str("\x1b[?2026h");
 
         let full_redraw = self.prev.len() != self.next.len();

@@ -44,7 +44,7 @@ impl Media {
 
         let path = Path::new(target);
         if !path.exists() {
-            return Err(format!("файл не найден: {}", path.display()));
+            return Err(format!("file not found: {}", path.display()));
         }
 
         let ext = path
@@ -170,7 +170,7 @@ fn open_url(
         "png" | "jpg" | "jpeg" | "webp" | "bmp" => {
             let bytes = download_url(url)?;
             let img = image::load_from_memory(&bytes)
-                .map_err(|e| format!("не удалось декодировать картинку по ссылке: {e}"))?;
+                .map_err(|e| format!("failed to decode image from URL: {e}"))?;
             let rgb = img.to_rgb8();
             Ok(Media::Image {
                 source: Frame::from_rgb(rgb.width() as usize, rgb.height() as usize, rgb.into_raw()),
@@ -212,17 +212,17 @@ fn download_url(url: &str) -> Result<Vec<u8>, String> {
     let mut resp = agent
         .get(url)
         .call()
-        .map_err(|e| format!("не удалось скачать {url}: {e}"))?;
+        .map_err(|e| format!("failed to download {url}: {e}"))?;
     resp.body_mut()
         .with_config()
         .limit(64 * 1024 * 1024)
         .read_to_vec()
-        .map_err(|e| format!("ошибка загрузки {url}: {e}"))
+        .map_err(|e| format!("download error for {url}: {e}"))
 }
 
 fn load_image_file(path: &Path) -> Result<Media, String> {
     let img = image::open(path)
-        .map_err(|e| format!("не удалось открыть картинку {}: {e}", path.display()))?;
+        .map_err(|e| format!("failed to open image {}: {e}", path.display()))?;
     let rgb = img.to_rgb8();
     let frame = Frame::from_rgb(rgb.width() as usize, rgb.height() as usize, rgb.into_raw());
     Ok(Media::Image {
@@ -233,7 +233,7 @@ fn load_image_file(path: &Path) -> Result<Media, String> {
 
 fn load_gif_file(path: &Path, looping: bool) -> Result<Media, String> {
     let file =
-        File::open(path).map_err(|e| format!("не удалось открыть {}: {e}", path.display()))?;
+        File::open(path).map_err(|e| format!("failed to open {}: {e}", path.display()))?;
     load_gif_reader(BufReader::new(file), &path.display().to_string(), looping)
 }
 
@@ -243,11 +243,11 @@ fn load_gif_reader<R: std::io::BufRead + std::io::Seek>(
     looping: bool,
 ) -> Result<Media, String> {
     let decoder =
-        GifDecoder::new(reader).map_err(|e| format!("ошибка декодирования GIF {label}: {e}"))?;
+        GifDecoder::new(reader).map_err(|e| format!("failed to decode GIF {label}: {e}"))?;
     let raw_frames = decoder
         .into_frames()
         .collect_frames()
-        .map_err(|e| format!("ошибка чтения кадров GIF {label}: {e}"))?;
+        .map_err(|e| format!("failed to read GIF frames {label}: {e}"))?;
 
     let mut frames = Vec::with_capacity(raw_frames.len());
     for raw in raw_frames {
@@ -267,7 +267,7 @@ fn load_gif_reader<R: std::io::BufRead + std::io::Seek>(
     }
 
     if frames.is_empty() {
-        return Err(format!("в GIF нет кадров: {label}"));
+        return Err(format!("GIF contains no frames: {label}"));
     }
 
     Ok(Media::Gif {
@@ -347,16 +347,16 @@ impl VideoStream {
 
         let mut child = cmd.spawn().map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
-                "для видео нужен ffmpeg (Arch: sudo pacman -S ffmpeg, Debian/Ubuntu: sudo apt install ffmpeg, Fedora: sudo dnf install ffmpeg)".to_string()
+                "ffmpeg is required for video (Arch: sudo pacman -S ffmpeg, Debian/Ubuntu: sudo apt install ffmpeg, Fedora: sudo dnf install ffmpeg)".to_string()
             } else {
-                format!("не удалось запустить ffmpeg: {e}")
+                format!("failed to start ffmpeg: {e}")
             }
         })?;
 
         let stdout = child
             .stdout
             .take()
-            .ok_or_else(|| "не удалось открыть stdout ffmpeg".to_string())?;
+            .ok_or_else(|| "failed to open ffmpeg stdout".to_string())?;
 
         Ok(Self {
             source: source.to_string(),
@@ -414,7 +414,7 @@ impl VideoStream {
         while filled < byte_len {
             match self.stdout.read(&mut buf[filled..]) {
                 Ok(0) => {
-                    // HTTP-потоки не всегда поддерживают -stream_loop в ffmpeg, поэтому при зацикливании перезапускаем с начала.
+                    // HTTP streams do not always support -stream_loop in ffmpeg, so restart on loop.
                     if self.remote && self.looping && self.frames_read > 0 {
                         let _ = self.child.kill();
                         let _ = self.child.wait();
@@ -434,13 +434,13 @@ impl VideoStream {
                         continue;
                     }
                     if self.frames_read == 0 {
-                        return Err(format!("не удалось открыть видео: {}", self.source));
+                        return Err(format!("failed to open video: {}", self.source));
                     }
                     return Ok(None);
                 }
                 Ok(n) => filled += n,
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(format!("ошибка чтения потока ffmpeg: {e}")),
+                Err(e) => return Err(format!("error reading ffmpeg stream: {e}")),
             }
         }
         self.frames_read += 1;

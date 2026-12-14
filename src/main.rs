@@ -37,89 +37,89 @@ use crate::textfx::{EFFECT_NAMES, TextFxOptions};
 #[command(
     name = "tty-fx",
     version,
-    about = "Терминальный ASCII-плеер для видео, гифок, картинок, сцен и караоке-субтитров"
+    about = "Terminal ASCII player for video, GIFs, images, scenes, clock, audio, text effects, and karaoke lyrics"
 )]
 struct Cli {
-    /// Файл, URL (mp4, gif, png), сцена (fire, donut...), audio, clock, echotype или text
+    /// File, URL (mp4, gif, png), scene (fire, donut...), audio, clock, echotype, or text
     target: Vec<String>,
 
-    /// Принудительно включить цвет (по умолчанию подстраивается под терминал)
+    /// Force color output (adapts to terminal by default)
     #[arg(short, long)]
     color: bool,
 
-    /// Классический ч/б ASCII
+    /// Classic monochrome ASCII
     #[arg(long)]
     mono: bool,
 
-    /// Режим цвета терминала: auto, truecolor, 256, 16, mono
+    /// Terminal color depth: auto, truecolor, 256, 16, mono
     #[arg(long, value_name = "MODE")]
     color_mode: Option<String>,
 
-    /// Набор символов: ascii, dense, blocks, braille
+    /// Character style: ascii, dense, blocks, braille
     #[arg(short = 'm', long, value_name = "STYLE")]
     charset: Option<String>,
 
-    /// Своя строка символов от тёмного к светлому
+    /// Custom dark-to-bright character ramp
     #[arg(long, value_name = "CHARS")]
     chars: Option<String>,
 
-    /// Готовая палитра: gruvbox, catppuccin, nord, amber, phosphor, fire, ocean
+    /// Built-in palette: gruvbox, catppuccin, nord, amber, phosphor, fire, ocean
     #[arg(short, long, value_name = "THEME")]
     theme: Option<String>,
 
-    /// Свой градиент из hex-цветов через запятую (#ff2200,#ffee00)
+    /// Custom comma-separated hex gradient (#ff2200,#ffee00)
     #[arg(short, long, value_name = "HEX,...")]
     gradient: Option<String>,
 
-    /// Частота кадров
+    /// Frame rate
     #[arg(short, long)]
     fps: Option<u32>,
 
-    /// Инвертировать яркость
+    /// Invert brightness
     #[arg(short, long)]
     invert: bool,
 
-    /// Заполнить весь терминал без чёрных полос
+    /// Fill the whole terminal without black bars
     #[arg(long)]
     fill: bool,
 
-    /// Проиграть видео или гифку один раз и выйти
+    /// Play media or text once and exit
     #[arg(long)]
     once: bool,
 
-    /// Плеер для echotype (например, spotify или firefox)
+    /// Target MPRIS player for echotype (e.g. spotify or firefox)
     #[arg(long, value_name = "NAME")]
     player: Option<String>,
 
-    /// Скорость печати для echotype (символов в секунду)
+    /// Typing speed for echotype (characters per second)
     #[arg(long, default_value_t = 28.0)]
     speed: f32,
 
-    /// Убрать заголовок, дату и таймер в echotype и clock
+    /// Hide header, date, and timer in echotype and clock
     #[arg(long)]
     clean: bool,
 
-    /// Принудительно рендерить текст крупным TTF-шрифтом в режиме text
+    /// Force large TrueType rendering in text mode
     #[arg(long)]
     big: bool,
 
-    /// Не увеличивать текст в режиме text (оставить обычные символы)
+    /// Keep plain terminal characters in text mode
     #[arg(long)]
     raw: bool,
 
-    /// Путь к TTF/OTF шрифту для echotype, clock и text (по умолчанию берётся системный)
+    /// Path to TTF/OTF font for echotype, clock, and text (system font by default)
     #[arg(long, value_name = "PATH")]
     font: Option<String>,
 
-    /// Источник звука для режима audio (по умолчанию системный вывод)
+    /// Audio source for audio mode (system output by default)
     #[arg(long, value_name = "NAME")]
     source: Option<String>,
 
-    /// Показать список встроенных сцен и тем
+    /// List built-in scenes, effects, and themes
     #[arg(long)]
     list: bool,
 
-    /// Создать стартовый конфиг ~/.config/tty-fx/config.toml
+    /// Create starter config at ~/.config/tty-fx/config.toml
     #[arg(long)]
     init_config: bool,
 }
@@ -128,11 +128,11 @@ pub struct TerminalGuard;
 
 impl TerminalGuard {
     pub fn enter() -> Result<Self, String> {
-        terminal::enable_raw_mode().map_err(|e| format!("не удалось включить raw mode: {e}"))?;
+        terminal::enable_raw_mode().map_err(|e| format!("failed to enable raw mode: {e}"))?;
         let mut stdout = io::stdout();
         if let Err(e) = execute!(stdout, EnterAlternateScreen, cursor::Hide) {
             let _ = terminal::disable_raw_mode();
-            return Err(format!("не удалось переключить экран терминала: {e}"));
+            return Err(format!("failed to switch terminal screen: {e}"));
         }
         Ok(Self)
     }
@@ -171,17 +171,17 @@ fn run() -> Result<(), String> {
     let cli = Cli::parse();
 
     if cli.list {
-        println!("Сцены:   {}", SCENE_NAMES.join(", "));
-        println!("Темы:    {}", THEME_NAMES.join(", "));
-        println!("Режимы:  ascii, dense, blocks, braille");
-        println!("Текст:   {} (tty-fx text [эффект] \"текст\")", EFFECT_NAMES.join(", "));
-        println!("Особое:  audio (визуализатор звука), clock (часы), echotype (караоке-субтитры)");
+        println!("Scenes:  {}", SCENE_NAMES.join(", "));
+        println!("Themes:  {}", THEME_NAMES.join(", "));
+        println!("Styles:  ascii, dense, blocks, braille");
+        println!("Text:    {} (tty-fx text [effect] \"text\")", EFFECT_NAMES.join(", "));
+        println!("Modes:   audio (visualizer), clock (digital clock), echotype (synced lyrics)");
         return Ok(());
     }
 
     if cli.init_config {
         let path = config::write_default_config()?;
-        println!("Конфиг создан: {}", path.display());
+        println!("Config created: {}", path.display());
         return Ok(());
     }
 
@@ -209,7 +209,7 @@ fn run() -> Result<(), String> {
     let mut charset = if let Some(custom) = cli.chars.or(cfg.chars) {
         let chars: Vec<char> = custom.chars().collect();
         if chars.len() < 2 {
-            return Err("--chars должен содержать минимум 2 символа".to_string());
+            return Err("--chars requires at least 2 characters".to_string());
         }
         Charset::Custom(chars)
     } else if let Some(style) = cli.charset.or(cfg.charset) {
@@ -315,7 +315,7 @@ fn run() -> Result<(), String> {
         Source::Scene(scene)
     } else {
         return Err(format!(
-            "не найден файл и неизвестная сцена '{first}'. Посмотри список: tty-fx --list"
+            "file not found and unknown scene '{first}'. Run 'tty-fx --list' to see available options"
         ));
     };
 
@@ -430,7 +430,7 @@ fn run() -> Result<(), String> {
                         palette.as_ref(),
                         invert,
                     )
-                    .map_err(|e| format!("ошибка вывода: {e}"))?;
+                    .map_err(|e| format!("output error: {e}"))?;
             }
             Source::Media(ref mut media) => {
                 let is_static = media.is_static();
@@ -446,7 +446,7 @@ fn run() -> Result<(), String> {
                                     palette.as_ref(),
                                     invert,
                                 )
-                                .map_err(|e| format!("ошибка вывода: {e}"))?;
+                                .map_err(|e| format!("output error: {e}"))?;
                             if is_static {
                                 static_drawn = true;
                             }
@@ -475,7 +475,7 @@ fn resolve_palette(cli: &Cli, cfg: &config::FileConfig) -> Result<Option<Palette
     if let Some(ref name) = cli.theme {
         return Palette::from_theme(name)
             .map(Some)
-            .ok_or_else(|| format!("неизвестная тема '{name}', доступны: {}", THEME_NAMES.join(", ")));
+            .ok_or_else(|| format!("unknown theme '{name}', available: {}", THEME_NAMES.join(", ")));
     }
     if let Some(ref items) = cfg.gradient {
         return Ok(Some(Palette::from_hex_list(items)?));
@@ -483,7 +483,7 @@ fn resolve_palette(cli: &Cli, cfg: &config::FileConfig) -> Result<Option<Palette
     if let Some(ref name) = cfg.theme {
         return Palette::from_theme(name)
             .map(Some)
-            .ok_or_else(|| format!("неизвестная тема в конфиге '{name}'"));
+            .ok_or_else(|| format!("unknown theme in config '{name}'"));
     }
     Ok(None)
 }

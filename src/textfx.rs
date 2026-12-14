@@ -294,7 +294,7 @@ pub fn run(mut opts: TextFxOptions) -> Result<(), String> {
         canvas.clear();
         render_effect(&mut canvas, &layout, effect, elapsed, active_palette);
         flush_canvas(&mut stdout, &mut out_buf, &canvas, color_mode, use_palette)
-            .map_err(|e| format!("ошибка вывода: {e}"))?;
+            .map_err(|e| format!("output error: {e}"))?;
 
         let spent = loop_start.elapsed();
         if spent < frame_time {
@@ -316,7 +316,7 @@ fn resolve_input(args: &[String]) -> Result<(TextEffect, String), String> {
             let path = Path::new(&rest[0]);
             if path.exists() && path.is_file() {
                 let text = fs::read_to_string(path)
-                    .map_err(|e| format!("не удалось прочитать {}: {e}", path.display()))?;
+                    .map_err(|e| format!("failed to read {}: {e}", path.display()))?;
                 return check_non_empty(effect, text);
             }
         }
@@ -327,19 +327,19 @@ fn resolve_input(args: &[String]) -> Result<(TextEffect, String), String> {
         let mut piped = String::new();
         io::stdin()
             .read_to_string(&mut piped)
-            .map_err(|e| format!("ошибка чтения stdin: {e}"))?;
+            .map_err(|e| format!("failed to read stdin: {e}"))?;
         return check_non_empty(effect, piped);
     }
 
     Err(format!(
-        "укажи текст, файл или передай stdin: tty-fx text [{}] \"текст\"",
+        "provide text, a file, or pipe stdin: tty-fx text [{}] \"text\"",
         EFFECT_NAMES.join("|")
     ))
 }
 
 fn check_non_empty(effect: TextEffect, text: String) -> Result<(TextEffect, String), String> {
     if text.trim().is_empty() {
-        return Err("пустой текст для режима text".to_string());
+        return Err("empty input for text mode".to_string());
     }
     Ok((effect, text))
 }
@@ -418,7 +418,7 @@ fn build_layout(
                     (d, 0.55, tx as f32, ty as f32, 0.0, 0.0)
                 }
                 TextEffect::Rain => {
-                    // Нижние строки стартуют чуть раньше, чтобы буквы не сталкивались в воздухе.
+                    // Lower rows start slightly earlier so falling glyphs do not collide mid-air.
                     let d = (1.0 - ny) * 0.55 + rng.gen_range(0.0..0.75);
                     let dur = rng.gen_range(0.65..1.15);
                     let sy = -rng.gen_range(2.0..(rows as f32 * 0.6).max(6.0));
@@ -498,7 +498,7 @@ fn build_layout(
                 seed: rng.r#gen(),
             });
         }
-        // Привязываем момент проявления каждого символа к проходу капли в его столбце.
+        // Trigger each glyph reveal as the raindrop passes through its column.
         for g in &mut glyphs {
             if let Some(drop) = drops.iter().find(|d| d.x == g.tx) {
                 let dist = (g.ty - (box_y0 - 2)).max(0) as f32;

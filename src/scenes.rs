@@ -84,7 +84,7 @@ impl Scene {
     }
 }
 
-// Классический алгоритм PSX DOOM: нижняя строка держит максимум тепла, тепло поднимается вверх со случайным остыванием.
+// Classic PSX DOOM fire: the bottom row holds max heat, which rises with random cooling.
 #[derive(Default)]
 pub struct FireScene {
     w: usize,
@@ -119,7 +119,7 @@ impl FireScene {
             }
         }
 
-        // Лёгкая пульсация источника огня снизу, чтобы языки пламени не выглядели плоскими.
+        // Subtle bottom heat modulation keeps the flames from looking flat.
         for x in 0..w {
             self.heat[(h - 1) * w + x] = rng.gen_range(215..=255);
         }
@@ -450,7 +450,7 @@ impl StarsScene {
     }
 }
 
-// Классическая проекция вращающегося тора (donut.c) с z-буфером и ламбертовым светом.
+// Classic rotating torus projection (donut.c) with a z-buffer and Lambertian shading.
 fn render_donut(frame: &mut Frame, a: f32, b: f32, cell_aspect: f32) {
     let (w, h) = (frame.width, frame.height);
     if w == 0 || h == 0 {

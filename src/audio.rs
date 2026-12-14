@@ -100,7 +100,7 @@ impl AudioCapture {
         let Some(mut stdout) = child.stdout.take() else {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("не удалось открыть поток аудиоданных".to_string());
+            return Err("failed to open audio stream".to_string());
         };
 
         let ring = Arc::new(Mutex::new(SampleRing::new()));
@@ -169,10 +169,10 @@ fn spawn_audio_source(explicit_source: Option<&str>) -> Result<Child, String> {
         if let Ok(child) = spawn_pw_record(Some(src)) {
             return Ok(child);
         }
-        return Err(format!("не удалось открыть источник аудио '{src}'"));
+        return Err(format!("failed to open audio source '{src}'"));
     }
 
-    // Сначала пробуем нативный PipeWire (сам следует за сменой устройства вывода), потом PulseAudio.
+    // Try native PipeWire first (automatically follows sink changes), then PulseAudio.
     if let Ok(child) = spawn_pw_record(None) {
         return Ok(child);
     }
@@ -182,7 +182,7 @@ fn spawn_audio_source(explicit_source: Option<&str>) -> Result<Child, String> {
         return Ok(child);
     }
 
-    Err("не удалось захватить системный звук: нужен PipeWire (pw-record) или PulseAudio (parec)".to_string())
+    Err("failed to capture system audio: requires PipeWire (pw-record) or PulseAudio (parec)".to_string())
 }
 
 fn spawn_pw_record(target: Option<&str>) -> Result<Child, String> {
@@ -207,7 +207,7 @@ fn spawn_pw_record(target: Option<&str>) -> Result<Child, String> {
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
     thread::sleep(Duration::from_millis(90));
     match child.try_wait() {
-        Ok(Some(_)) => Err("pw-record завершился сразу".to_string()),
+        Ok(Some(_)) => Err("pw-record exited immediately".to_string()),
         Ok(None) => Ok(child),
         Err(e) => Err(e.to_string()),
     }
@@ -232,7 +232,7 @@ fn spawn_parec(device: Option<&str>) -> Result<Child, String> {
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
     thread::sleep(Duration::from_millis(90));
     match child.try_wait() {
-        Ok(Some(_)) => Err("parec завершился сразу".to_string()),
+        Ok(Some(_)) => Err("parec exited immediately".to_string()),
         Ok(None) => Ok(child),
         Err(e) => Err(e.to_string()),
     }
@@ -358,14 +358,14 @@ impl Spectrum {
                     0.55 * (sum / count) + 0.45 * peak
                 };
 
-                // Компенсируем спад высоких частот в обычной музыке, чтобы правая часть не стояла пустой.
+                // Compensate for high-frequency roll-off in typical music so the right side stays lively.
                 let t = b as f32 / n_bars.max(1) as f32;
                 let eq = 1.0 + 0.75 * t.powf(1.25);
                 self.raw_bars[b] = (band_val * eq).powf(0.66);
             }
         }
 
-        // Лёгкое сглаживание по соседям убирает случайные острые иголки.
+        // Mild neighbor smoothing reduces isolated single-bin spikes.
         for i in 0..n_bars {
             let left = if i > 0 { self.raw_bars[i - 1] } else { self.raw_bars[i] };
             let right = if i + 1 < n_bars {
@@ -527,7 +527,7 @@ pub fn run(mut opts: AudioOptions) -> Result<(), String> {
             opts.palette.as_ref(),
             color_mode,
         )
-        .map_err(|e| format!("ошибка вывода: {e}"))?;
+        .map_err(|e| format!("output error: {e}"))?;
 
         let spent = loop_start.elapsed();
         if spent < frame_time {

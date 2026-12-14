@@ -1,4 +1,3 @@
-use std::env;
 use std::fmt::Write as _;
 use std::io::{self, Write};
 use std::process::Command;
@@ -11,10 +10,6 @@ use crate::font::{self, BRAILLE_BITS, GLYPH_H, GLYPH_W, RasterLine, TrueTypeFont
 use crate::palette::Palette;
 use crate::render::{ColorMode, rgb_to_ansi16, rgb_to_ansi256};
 
-const WEEKDAYS_RU: [&str; 7] = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
-const MONTHS_RU: [&str; 12] = [
-    "янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек",
-];
 const WEEKDAYS_EN: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS_EN: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -131,7 +126,7 @@ pub fn run(mut opts: ClockOptions) -> Result<(), String> {
             mode,
             ttf.as_ref(),
         )
-        .map_err(|e| format!("ошибка вывода: {e}"))?;
+        .map_err(|e| format!("output error: {e}"))?;
     }
 
     Ok(())
@@ -195,18 +190,8 @@ fn draw_clock<W: Write>(
     };
 
     if date_visible {
-        let russian = is_russian_locale();
-        let (wd, mon) = if russian {
-            (
-                WEEKDAYS_RU[dt.weekday % 7],
-                MONTHS_RU[(dt.month.saturating_sub(1) as usize).min(11)],
-            )
-        } else {
-            (
-                WEEKDAYS_EN[dt.weekday % 7],
-                MONTHS_EN[(dt.month.saturating_sub(1) as usize).min(11)],
-            )
-        };
+        let wd = WEEKDAYS_EN[dt.weekday % 7];
+        let mon = MONTHS_EN[(dt.month.saturating_sub(1) as usize).min(11)];
         let mut sub = format!("{wd}, {} {mon} {}", dt.day, dt.year);
         if let Some(s) = suffix {
             sub.push_str("  ");
@@ -253,7 +238,7 @@ fn draw_ttf_clock(
     let mut px = max_px;
     while px >= 14 {
         let px_f = px as f32;
-        // Фиксированная ширина ячейки цифры убирает дёргание строки при смене секунд.
+        // Fixed-width digit slots prevent horizontal jitter as seconds tick.
         let digit_slot = (0..=9)
             .map(|d| ttf.measure_width(&d.to_string(), px_f))
             .max()
@@ -295,7 +280,7 @@ fn draw_ttf_clock(
     let start_x = canvas_w.saturating_sub(total_w) / 2;
     let start_y = canvas_h.saturating_sub(line_h) / 2;
 
-    // 0 = пусто, 1 = тусклое двоеточие, 2 = активная цифра.
+    // 0 = empty, 1 = dim colon, 2 = active digit.
     let mut canvas = vec![0u8; canvas_w * canvas_h];
     let mut cursor_x = start_x;
     for (ch, raster) in &glyphs {
@@ -578,19 +563,7 @@ fn resolve_dim_fg(_mode: ColorMode) -> &'static str {
     "\x1b[2m"
 }
 
-fn is_russian_locale() -> bool {
-    for var in ["LC_ALL", "LC_TIME", "LANG"] {
-        if let Ok(val) = env::var(var) {
-            let trimmed = val.trim();
-            if !trimmed.is_empty() {
-                return trimmed.to_ascii_lowercase().starts_with("ru");
-            }
-        }
-    }
-    false
-}
-
-// Берём смещение локального часового пояса из системной date, чтобы не тянуть chrono/libc.
+// Read local UTC offset from system date to avoid pulling chrono/libc.
 fn query_local_utc_offset() -> i64 {
     let Ok(out) = Command::new("date").arg("+%z").output() else {
         return 0;
@@ -622,7 +595,7 @@ fn now_local(utc_offset_secs: i64) -> LocalDateTime {
     let days = total_secs.div_euclid(86_400);
 
     let (year, month, day) = civil_from_days(days);
-    // 1970-01-01 был четвергом (индекс 3 при понедельнике = 0).
+    // 1970-01-01 was a Thursday (index 3 with Monday = 0).
     let weekday = (days + 3).rem_euclid(7) as usize;
 
     LocalDateTime {
@@ -637,7 +610,7 @@ fn now_local(utc_offset_secs: i64) -> LocalDateTime {
     }
 }
 
-// Алгоритм Howard Hinnant для перевода дней от 1970-01-01 в григорианскую дату.
+// Howard Hinnant's algorithm for converting days since 1970-01-01 to a Gregorian date.
 fn civil_from_days(z: i64) -> (i32, u32, u32) {
     let z = z + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;

@@ -4,11 +4,11 @@ use std::process::Command;
 
 use fontdue::{Font, FontSettings};
 
-// Резервный пиксельный шрифт 5x7 на случай, если в системе нет ни одного .ttf/.otf.
+// Fallback 5x7 pixel font when no system .ttf/.otf is available.
 pub const GLYPH_W: usize = 5;
 pub const GLYPH_H: usize = 7;
 
-// Битовые смещения точек Брайля в Unicode (U+2800..U+28FF): левая колонка, затем правая.
+// Unicode Braille dot bit masks (U+2800..U+28FF): left column, then right column.
 pub const BRAILLE_BITS: [[u8; 4]; 2] = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]];
 
 const FALLBACK_FONTS: &[&str] = &[
@@ -46,7 +46,7 @@ impl TrueTypeFont {
             }
         }
 
-        // Сначала ищем шрифт с кириллицей, затем допускаем латинский (для часов и англоязычных систем).
+        // Prefer a font with broad Unicode coverage (including Cyrillic), then fall back to Latin.
         for require_cyrillic in [true, false] {
             for pattern in ["sans-serif:bold", "sans-serif"] {
                 if let Some(path) = query_fc_match(pattern) {
@@ -65,7 +65,7 @@ impl TrueTypeFont {
         None
     }
 
-    // Измеряет ширину строки в субпикселях Брайля (2 точки по X на колонку терминала).
+    // Measures line width in Braille subpixels (2 dots along X per terminal column).
     pub fn measure_width(&self, text: &str, px: f32) -> usize {
         let mut x = 0.0f32;
         let mut prev: Option<char> = None;
@@ -81,7 +81,7 @@ impl TrueTypeFont {
         x.ceil().max(0.0) as usize
     }
 
-    // Растеризует строку в полном 1:1 разрешении под сетку Брайля 2x4 (субпиксели почти квадратные).
+    // Rasterizes a line at 1:1 resolution for the 2x4 Braille grid (subpixels are roughly square).
     pub fn rasterize_line(&self, text: &str, px: f32) -> RasterLine {
         let line_metrics = self.inner.horizontal_line_metrics(px);
         let font_ascent = line_metrics.map(|m| m.ascent).unwrap_or(px * 0.85);

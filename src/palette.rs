@@ -71,10 +71,10 @@ impl Palette {
         Some(Self { stops })
     }
 
-    // Если передан один цвет, строим монохромный градиент от тени к свету.
+    // Build a monochrome dark-to-bright ramp when a single color is given.
     pub fn from_hex_list(items: &[String]) -> Result<Self, String> {
         if items.is_empty() {
-            return Err("градиент не может быть пустым".to_string());
+            return Err("gradient cannot be empty".to_string());
         }
         let mut parsed = Vec::with_capacity(items.len());
         for raw in items {
@@ -136,5 +136,5 @@ pub fn parse_hex(input: &str) -> Result<(u8, u8, u8), String> {
 }
 
 fn bad_hex(input: &str) -> String {
-    format!("неверный hex-цвет '{input}', нужен формат #rrggbb или #rgb")
+    format!("invalid hex color '{input}', expected #rrggbb or #rgb")
 }
