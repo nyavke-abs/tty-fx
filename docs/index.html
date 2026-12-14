@@ -18,14 +18,16 @@
       --bg: #050506;
       --surface: #0b0b0d;
       --surface-2: #141417;
-      --surface-3: #1c1c21;
+      --surface-3: #1d1d22;
       --term-bg: #08080a;
-      --dot-grid: rgba(255, 255, 255, 0.045);
+      --dot-grid: rgba(255, 255, 255, 0.048);
       --border: rgba(255, 255, 255, 0.08);
       --border-top: rgba(255, 255, 255, 0.16);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --rim-light: rgba(255, 255, 255, 0.28);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --rim-light: rgba(255, 255, 255, 0.34);
+      --spot-light: rgba(255, 255, 255, 0.04);
       --dot-chrome: rgba(255, 255, 255, 0.16);
+      --progress-fill: rgba(255, 255, 255, 0.52);
       --ink: #f5f5f7;
       --ink-2: #a1a1aa;
       --ink-3: #71717a;
@@ -37,6 +39,7 @@
       --sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       --mono: "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -129,7 +132,12 @@
 
     .brand-mark {
       color: var(--ink-2);
-      letter-spacing: 0.04em;
+      transition: transform 220ms var(--ease), color 180ms var(--ease);
+    }
+
+    .brand:hover .brand-mark {
+      color: var(--ink);
+      transform: scale(1.12);
     }
 
     .ver {
@@ -163,10 +171,20 @@
       background-color: var(--surface-2);
     }
 
-    /* Hero */
+    /* Hero & entrance stagger */
     .hero {
       padding: 22px 0 80px;
       text-align: center;
+    }
+
+    .hero-enter {
+      animation: heroIn 520ms var(--ease) both;
+      animation-delay: calc(var(--hd, 0) * 45ms);
+    }
+
+    @keyframes heroIn {
+      0% { opacity: 0.78; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
     .braille-hero {
@@ -176,20 +194,24 @@
       margin: 8px auto 24px;
       color: var(--ink);
       cursor: pointer;
-      transition: opacity 180ms var(--ease);
+      overflow: visible;
     }
 
-    .braille-hero:hover {
-      opacity: 0.9;
+    .braille-hero .bm-s {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 220ms var(--ease), opacity 220ms var(--ease);
+      transform: translateY(var(--wy, 0px));
     }
 
     .braille-hero.is-sweeping .bm-s {
-      animation: brailleSweep 520ms var(--ease) both;
+      animation: brailleSweep 540ms var(--ease) both;
       animation-delay: calc(var(--d) * 20ms);
     }
 
     @keyframes brailleSweep {
-      0% { opacity: 0.55; transform: translateY(3px); }
+      0% { opacity: 0.72; transform: translateY(5px); }
+      55% { opacity: 1; transform: translateY(-2.5px); }
       100% { opacity: 1; transform: translateY(0); }
     }
 
@@ -224,7 +246,7 @@
       font-family: var(--mono);
       font-size: 13.5px;
       cursor: pointer;
-      transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 120ms var(--ease);
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 140ms var(--ease);
     }
 
     .install-pill:hover {
@@ -233,7 +255,7 @@
     }
 
     .install-pill:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     .install-pill .prompt {
@@ -268,15 +290,16 @@
       color: var(--cta-ink);
       font-size: 14px;
       font-weight: 500;
-      transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+      transition: background-color 150ms var(--ease), transform 140ms var(--ease);
     }
 
     .cta:hover {
       background-color: var(--cta-hover);
+      transform: translateY(-1px);
     }
 
     .cta:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     /* Stage */
@@ -306,8 +329,9 @@
       background-color: var(--surface-3);
       border: 1px solid var(--border-top);
       pointer-events: none;
-      transition: transform 260ms var(--ease), opacity 180ms var(--ease);
+      transition: transform 280ms var(--ease-snappy), opacity 180ms var(--ease);
       opacity: 0;
+      will-change: transform;
     }
 
     .seg-btn {
@@ -323,11 +347,15 @@
       font-size: 13.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: color 160ms var(--ease);
+      transition: color 160ms var(--ease), transform 120ms var(--ease);
     }
 
     .seg-btn:hover {
       color: var(--ink);
+    }
+
+    .seg-btn:active {
+      transform: scale(0.96);
     }
 
     .seg-btn.is-active {
@@ -341,6 +369,7 @@
       border: 1px solid var(--border);
       border-top-color: var(--border-top);
       overflow: hidden;
+      transition: border-color 220ms var(--ease), transform 260ms var(--ease);
     }
 
     .rim-card::before {
@@ -349,17 +378,36 @@
       inset: 0;
       border-radius: inherit;
       padding: 1px;
-      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), var(--rim-light), transparent 65%);
+      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 0%), var(--rim-light), transparent 65%);
       -webkit-mask: linear-gradient(var(--ink) 0 0) content-box, linear-gradient(var(--ink) 0 0);
       -webkit-mask-composite: xor;
       mask-composite: exclude;
       pointer-events: none;
       opacity: 0;
       transition: opacity 240ms var(--ease);
+      z-index: 3;
     }
 
-    .rim-card:hover::before {
+    .rim-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), var(--spot-light), transparent 65%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 280ms var(--ease);
+      z-index: 0;
+    }
+
+    .rim-card:hover::before,
+    .rim-card:hover::after {
       opacity: 1;
+    }
+
+    .tile.rim-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
     }
 
     .stage-window {
@@ -367,6 +415,8 @@
     }
 
     .term-head {
+      position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -393,6 +443,12 @@
       font-family: var(--mono);
       font-size: 12.5px;
       color: var(--ink-3);
+      transition: opacity 160ms var(--ease), transform 220ms var(--ease);
+    }
+
+    .term-title.is-swapping {
+      opacity: 0;
+      transform: translateY(-4px);
     }
 
     .term-ramp {
@@ -403,27 +459,65 @@
       user-select: none;
     }
 
+    /* Stacked preloaded videos: 0ms lag crossfade */
     .stage-media {
+      position: relative;
+      z-index: 1;
       background-color: var(--term-bg);
       aspect-ratio: 1440 / 620;
       width: 100%;
+      overflow: hidden;
     }
 
     .stage-video {
+      position: absolute;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
       background-color: var(--term-bg);
+      opacity: 0;
+      transform: scale(0.988);
+      pointer-events: none;
+      transition: opacity 240ms var(--ease), transform 320ms var(--ease);
+      will-change: opacity, transform;
+    }
+
+    .stage-video.is-active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    /* Subtle hairline auto-cycle progress bar */
+    .stage-progress-track {
+      position: relative;
+      z-index: 2;
+      height: 1px;
+      width: 100%;
+      background-color: var(--border);
+      overflow: hidden;
+    }
+
+    .stage-progress-bar {
+      height: 100%;
+      width: 100%;
+      background-color: var(--progress-fill);
+      transform-origin: left center;
+      transform: scaleX(0);
+      will-change: transform;
     }
 
     .stage-bar {
+      position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       padding: 11px 18px;
-      border-top: 1px solid var(--border);
       background-color: var(--surface);
       text-align: left;
     }
@@ -441,11 +535,15 @@
       cursor: pointer;
       max-width: 100%;
       text-align: left;
-      transition: opacity 140ms var(--ease);
+      transition: opacity 140ms var(--ease), transform 140ms var(--ease);
     }
 
     .cmd-inline:hover {
       opacity: 0.78;
+    }
+
+    .cmd-inline:active {
+      transform: scale(0.98);
     }
 
     .cmd-inline .prompt {
@@ -457,6 +555,12 @@
       overflow-x: auto;
       white-space: nowrap;
       scrollbar-width: none;
+      transition: opacity 150ms var(--ease), transform 220ms var(--ease);
+    }
+
+    .cmd-inline .t.is-swapping {
+      opacity: 0;
+      transform: translateY(5px);
     }
 
     .cmd-inline .t::-webkit-scrollbar { display: none; }
@@ -544,6 +648,11 @@
       padding: 24px;
     }
 
+    .tile > * {
+      position: relative;
+      z-index: 1;
+    }
+
     .span-7 { grid-column: span 7; }
     .span-6 { grid-column: span 6; }
     .span-5 { grid-column: span 5; }
@@ -563,6 +672,12 @@
       font-size: 16px;
       color: var(--ink-3);
       user-select: none;
+      transition: color 200ms var(--ease), transform 220ms var(--ease);
+    }
+
+    .tile:hover .tile-glyph {
+      color: var(--ink);
+      transform: scale(1.12);
     }
 
     .tile p {
@@ -591,6 +706,11 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      transition: transform 360ms var(--ease);
+    }
+
+    .tile:hover .demo-frame video {
+      transform: scale(1.015);
     }
 
     .chip-row {
@@ -608,6 +728,11 @@
       font-family: var(--mono);
       font-size: 12px;
       color: var(--ink-2);
+      transition: border-color 160ms var(--ease), color 160ms var(--ease);
+    }
+
+    .tile:hover .chip {
+      border-color: var(--border-top);
     }
 
     .tile-foot {
@@ -654,11 +779,15 @@
       font-size: 13px;
       cursor: pointer;
       text-align: left;
-      transition: border-color 150ms var(--ease);
+      transition: border-color 150ms var(--ease), transform 140ms var(--ease);
     }
 
     .cmd-block:hover {
       border-color: var(--border-strong);
+    }
+
+    .cmd-block:active {
+      transform: scale(0.99);
     }
 
     .cmd-block .prompt {
@@ -727,12 +856,17 @@
       font-family: var(--mono);
       font-size: 12px;
       cursor: pointer;
-      transition: border-color 150ms var(--ease), color 150ms var(--ease);
+      transition: border-color 150ms var(--ease), color 150ms var(--ease), transform 140ms var(--ease);
     }
 
     .theme-pill:hover {
       border-color: var(--border-strong);
       color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .theme-pill:active {
+      transform: scale(0.96);
     }
 
     .theme-pill.copied {
@@ -799,18 +933,24 @@
       border: 1px solid var(--border-strong);
       font-size: 11.5px;
       color: var(--ink);
+      transition: transform 120ms var(--ease), border-color 150ms var(--ease);
     }
 
-    /* Scroll reveal */
+    .kbd-row:hover kbd {
+      border-color: var(--rim-light);
+    }
+
+    /* Scroll reveal with stagger */
     .reveal {
       opacity: 1;
-      transform: translateY(0);
-      transition: opacity 520ms var(--ease), transform 520ms var(--ease);
+      transform: translateY(0) scale(1);
+      transition: opacity 560ms var(--ease), transform 620ms var(--ease);
+      transition-delay: calc(var(--st, 0) * 55ms);
     }
 
     .js-ready .reveal:not(.is-visible) {
       opacity: 0;
-      transform: translateY(16px);
+      transform: translateY(20px) scale(0.985);
     }
 
     /* Footer */
@@ -859,8 +999,9 @@
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      *, *::before, *::after { transition-duration: 0.01ms !important; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
       .js-ready .reveal:not(.is-visible) { opacity: 1; transform: none; }
+      .stage-progress-track { display: none; }
     }
   </style>
 </head>
@@ -883,7 +1024,8 @@
 
       <section id="top" class="hero">
         <h1 class="sr-only">tty-fx</h1>
-        <svg id="braille-wordmark" class="braille-hero" viewBox="0 0 476 152" role="img" aria-label="tty-fx rendered in 2x4 Braille dots">
+        <div class="hero-enter" style="--hd:0">
+          <svg id="braille-wordmark" class="braille-hero" viewBox="0 0 476 152" role="img" aria-label="tty-fx rendered in 2x4 Braille dots">
   <path class="bm-s" style="--d:0" d="M16,16h2.7v2.7h-2.7zM16,20h2.7v2.7h-2.7zM24,16h2.7v2.7h-2.7zM24,20h2.7v2.7h-2.7zM0,40h2.7v2.7h-2.7zM4,36h2.7v2.7h-2.7zM4,40h2.7v2.7h-2.7zM12,32h2.7v2.7h-2.7zM12,36h2.7v2.7h-2.7zM12,40h2.7v2.7h-2.7zM16,28h2.7v2.7h-2.7zM16,32h2.7v2.7h-2.7zM16,36h2.7v2.7h-2.7zM16,40h2.7v2.7h-2.7zM24,28h2.7v2.7h-2.7zM24,32h2.7v2.7h-2.7zM24,36h2.7v2.7h-2.7zM24,40h2.7v2.7h-2.7zM0,48h2.7v2.7h-2.7zM4,48h2.7v2.7h-2.7zM12,48h2.7v2.7h-2.7zM12,52h2.7v2.7h-2.7zM12,56h2.7v2.7h-2.7zM12,60h2.7v2.7h-2.7zM16,48h2.7v2.7h-2.7zM16,52h2.7v2.7h-2.7zM16,56h2.7v2.7h-2.7zM16,60h2.7v2.7h-2.7zM24,48h2.7v2.7h-2.7zM24,52h2.7v2.7h-2.7zM24,56h2.7v2.7h-2.7zM24,60h2.7v2.7h-2.7zM12,68h2.7v2.7h-2.7zM12,72h2.7v2.7h-2.7zM12,76h2.7v2.7h-2.7zM12,80h2.7v2.7h-2.7zM16,68h2.7v2.7h-2.7zM16,72h2.7v2.7h-2.7zM16,76h2.7v2.7h-2.7zM16,80h2.7v2.7h-2.7zM24,68h2.7v2.7h-2.7zM24,72h2.7v2.7h-2.7zM24,76h2.7v2.7h-2.7zM24,80h2.7v2.7h-2.7zM12,88h2.7v2.7h-2.7zM12,92h2.7v2.7h-2.7zM12,96h2.7v2.7h-2.7zM12,100h2.7v2.7h-2.7zM16,88h2.7v2.7h-2.7zM16,92h2.7v2.7h-2.7zM16,96h2.7v2.7h-2.7zM16,100h2.7v2.7h-2.7zM24,88h2.7v2.7h-2.7zM24,92h2.7v2.7h-2.7zM24,96h2.7v2.7h-2.7zM24,100h2.7v2.7h-2.7zM16,108h2.7v2.7h-2.7zM24,108h2.7v2.7h-2.7zM24,112h2.7v2.7h-2.7z" fill="currentColor"/>
   <path class="bm-s" style="--d:1" d="M28,16h2.7v2.7h-2.7zM28,20h2.7v2.7h-2.7zM28,28h2.7v2.7h-2.7zM28,32h2.7v2.7h-2.7zM28,36h2.7v2.7h-2.7zM28,40h2.7v2.7h-2.7zM36,32h2.7v2.7h-2.7zM36,36h2.7v2.7h-2.7zM36,40h2.7v2.7h-2.7zM40,36h2.7v2.7h-2.7zM40,40h2.7v2.7h-2.7zM48,36h2.7v2.7h-2.7zM48,40h2.7v2.7h-2.7zM52,36h2.7v2.7h-2.7zM52,40h2.7v2.7h-2.7zM28,48h2.7v2.7h-2.7zM28,52h2.7v2.7h-2.7zM28,56h2.7v2.7h-2.7zM28,60h2.7v2.7h-2.7zM36,48h2.7v2.7h-2.7zM40,48h2.7v2.7h-2.7zM48,48h2.7v2.7h-2.7zM52,48h2.7v2.7h-2.7zM28,68h2.7v2.7h-2.7zM28,72h2.7v2.7h-2.7zM28,76h2.7v2.7h-2.7zM28,80h2.7v2.7h-2.7zM28,88h2.7v2.7h-2.7zM28,92h2.7v2.7h-2.7zM28,96h2.7v2.7h-2.7zM28,100h2.7v2.7h-2.7zM36,96h2.7v2.7h-2.7zM36,100h2.7v2.7h-2.7zM40,100h2.7v2.7h-2.7zM48,100h2.7v2.7h-2.7zM52,100h2.7v2.7h-2.7zM28,108h2.7v2.7h-2.7zM28,112h2.7v2.7h-2.7zM36,108h2.7v2.7h-2.7zM36,112h2.7v2.7h-2.7zM40,108h2.7v2.7h-2.7zM40,112h2.7v2.7h-2.7zM48,108h2.7v2.7h-2.7zM48,112h2.7v2.7h-2.7zM52,108h2.7v2.7h-2.7zM52,112h2.7v2.7h-2.7z" fill="currentColor"/>
   <path class="bm-s" style="--d:2" d="M60,36h2.7v2.7h-2.7zM60,40h2.7v2.7h-2.7zM76,40h2.7v2.7h-2.7zM60,48h2.7v2.7h-2.7zM76,48h2.7v2.7h-2.7zM60,96h2.7v2.7h-2.7zM60,100h2.7v2.7h-2.7zM60,108h2.7v2.7h-2.7zM60,112h2.7v2.7h-2.7z" fill="currentColor"/>
@@ -903,12 +1045,13 @@
   <path class="bm-s" style="--d:16" d="M444,36h2.7v2.7h-2.7zM444,40h2.7v2.7h-2.7zM420,52h2.7v2.7h-2.7zM420,56h2.7v2.7h-2.7zM420,60h2.7v2.7h-2.7zM424,56h2.7v2.7h-2.7zM424,60h2.7v2.7h-2.7zM432,56h2.7v2.7h-2.7zM432,60h2.7v2.7h-2.7zM436,48h2.7v2.7h-2.7zM436,52h2.7v2.7h-2.7zM436,56h2.7v2.7h-2.7zM436,60h2.7v2.7h-2.7zM444,48h2.7v2.7h-2.7zM444,52h2.7v2.7h-2.7zM444,56h2.7v2.7h-2.7zM444,60h2.7v2.7h-2.7zM420,68h2.7v2.7h-2.7zM420,72h2.7v2.7h-2.7zM420,76h2.7v2.7h-2.7zM420,80h2.7v2.7h-2.7zM424,68h2.7v2.7h-2.7zM424,72h2.7v2.7h-2.7zM424,76h2.7v2.7h-2.7zM424,80h2.7v2.7h-2.7zM432,68h2.7v2.7h-2.7zM432,72h2.7v2.7h-2.7zM432,76h2.7v2.7h-2.7zM432,80h2.7v2.7h-2.7zM436,68h2.7v2.7h-2.7zM436,72h2.7v2.7h-2.7zM436,76h2.7v2.7h-2.7zM436,80h2.7v2.7h-2.7zM444,68h2.7v2.7h-2.7zM444,72h2.7v2.7h-2.7zM444,76h2.7v2.7h-2.7zM444,80h2.7v2.7h-2.7zM420,88h2.7v2.7h-2.7zM420,92h2.7v2.7h-2.7zM424,88h2.7v2.7h-2.7zM432,88h2.7v2.7h-2.7zM432,92h2.7v2.7h-2.7zM436,88h2.7v2.7h-2.7zM436,92h2.7v2.7h-2.7zM436,96h2.7v2.7h-2.7zM444,88h2.7v2.7h-2.7zM444,92h2.7v2.7h-2.7zM444,96h2.7v2.7h-2.7zM444,100h2.7v2.7h-2.7zM444,108h2.7v2.7h-2.7z" fill="currentColor"/>
   <path class="bm-s" style="--d:17" d="M448,36h2.7v2.7h-2.7zM448,40h2.7v2.7h-2.7zM456,36h2.7v2.7h-2.7zM456,40h2.7v2.7h-2.7zM460,36h2.7v2.7h-2.7zM460,40h2.7v2.7h-2.7zM468,36h2.7v2.7h-2.7zM468,40h2.7v2.7h-2.7zM448,48h2.7v2.7h-2.7zM448,52h2.7v2.7h-2.7zM448,56h2.7v2.7h-2.7zM448,60h2.7v2.7h-2.7zM456,48h2.7v2.7h-2.7zM456,52h2.7v2.7h-2.7zM456,56h2.7v2.7h-2.7zM460,48h2.7v2.7h-2.7zM448,80h2.7v2.7h-2.7zM448,88h2.7v2.7h-2.7zM448,92h2.7v2.7h-2.7zM448,96h2.7v2.7h-2.7zM448,100h2.7v2.7h-2.7zM456,88h2.7v2.7h-2.7zM456,92h2.7v2.7h-2.7zM456,96h2.7v2.7h-2.7zM456,100h2.7v2.7h-2.7zM460,96h2.7v2.7h-2.7zM460,100h2.7v2.7h-2.7zM468,100h2.7v2.7h-2.7zM448,108h2.7v2.7h-2.7zM448,112h2.7v2.7h-2.7zM456,108h2.7v2.7h-2.7zM456,112h2.7v2.7h-2.7zM460,108h2.7v2.7h-2.7zM460,112h2.7v2.7h-2.7zM468,108h2.7v2.7h-2.7zM468,112h2.7v2.7h-2.7zM472,112h2.7v2.7h-2.7z" fill="currentColor"/>
 </svg>
+        </div>
 
-        <p class="hero-sub">
+        <p class="hero-sub hero-enter" style="--hd:1">
           Single-binary Rust terminal tool for video, GIFs, 9 ASCII scenes, animated Braille text, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.
         </p>
 
-        <div class="hero-actions">
+        <div class="hero-actions hero-enter" style="--hd:2">
           <button type="button" class="install-pill" data-copy="cargo install tty-fx">
             <span class="prompt" aria-hidden="true">$</span>
             <span>cargo install tty-fx</span>
@@ -917,7 +1060,7 @@
           <a class="cta" href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
 
-        <div class="stage-shell">
+        <div class="stage-shell hero-enter" style="--hd:3">
           <div id="mode-seg" class="seg-bar" role="tablist" aria-label="Real tty-fx recordings">
             <span class="seg-indicator" aria-hidden="true"></span>
             <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-mode="clock">Clock</button>
@@ -928,15 +1071,24 @@
             <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="audio">Audio</button>
           </div>
 
-          <div class="rim-card stage-window">
+          <div id="stage-window" class="rim-card stage-window">
             <div class="term-head">
               <div class="term-dots" aria-hidden="true"><span></span><span></span><span></span></div>
               <span id="term-title" class="term-title">tty-fx clock</span>
-              <span class="term-ramp" aria-hidden="true">⠁⠃⠇⠏⠟⠿⣿</span>
+              <span id="term-ramp" class="term-ramp" aria-hidden="true">⠁⠃⠇⠏⠟⠿⣿</span>
             </div>
 
             <div class="stage-media">
-              <video id="stage-video" class="stage-video" src="demos/clock.mp4" poster="demos/clock.webp" width="1440" height="620" autoplay loop muted playsinline></video>
+              <video class="stage-video is-active" data-stage-video="clock" src="demos/clock.mp4" poster="demos/clock.webp" width="1440" height="620" autoplay loop muted playsinline preload="auto"></video>
+              <video class="stage-video" data-stage-video="echotype" src="demos/echotype.mp4" poster="demos/echotype.webp" width="1440" height="620" loop muted playsinline preload="auto"></video>
+              <video class="stage-video" data-stage-video="text" src="demos/text.mp4" poster="demos/text.webp" width="1440" height="620" loop muted playsinline preload="auto"></video>
+              <video class="stage-video" data-stage-video="donut" src="demos/donut.mp4" poster="demos/donut.webp" width="1440" height="620" loop muted playsinline preload="auto"></video>
+              <video class="stage-video" data-stage-video="fire" src="demos/fire.mp4" poster="demos/fire.webp" width="1440" height="620" loop muted playsinline preload="auto"></video>
+              <video class="stage-video" data-stage-video="audio" src="demos/audio.mp4" poster="demos/audio.webp" width="1440" height="620" loop muted playsinline preload="auto"></video>
+            </div>
+
+            <div class="stage-progress-track" aria-hidden="true">
+              <div id="stage-progress" class="stage-progress-bar"></div>
             </div>
 
             <div class="stage-bar">
@@ -958,14 +1110,14 @@
 
   <main class="wrap">
     <section id="modes" class="sec">
-      <div class="braille-rule" aria-hidden="true"><span>⠀⠁⠃⠇⠏⠟⠿⣿</span></div>
-      <div class="sec-head reveal">
+      <div class="braille-rule" aria-hidden="true"><span class="scroll-ramp">⠀⠁⠃⠇⠏⠟⠿⣿</span></div>
+      <div class="sec-head reveal" style="--st:0">
         <h2>Six modes, one binary</h2>
         <p>Every recording below is captured directly from <code>tty-fx</code>. Inherits your native terminal palette by default (truecolor, 256-color, 16-color, or NO_COLOR).</p>
       </div>
 
       <div class="bento">
-        <article class="rim-card tile span-7 reveal">
+        <article class="rim-card tile span-7 reveal" style="--st:0">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⣿</span>Synced karaoke lyrics</h3>
             <p>Talks directly to active Linux players over session D-Bus (MPRIS2) and fetches synced lyrics from <code>lrclib.net</code> without <code>playerctl</code> or <code>curl</code>. Also plays local <code>.lrc</code> and Enhanced LRC files offline.</p>
@@ -982,7 +1134,7 @@
           </div>
         </article>
 
-        <article class="rim-card tile span-5 reveal">
+        <article class="rim-card tile span-5 reveal" style="--st:1">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⣶</span>Audio spectrum</h3>
             <p>2048-sample radix-2 FFT at 60 FPS via native PipeWire (<code>pw-record</code>) or PulseAudio (<code>parec</code> + <code>pactl</code>). Aliases <code>cava</code> and <code>viz</code>.</p>
@@ -1005,7 +1157,7 @@
           </div>
         </article>
 
-        <article class="rim-card tile span-5 reveal">
+        <article class="rim-card tile span-5 reveal" style="--st:2">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠿</span>Digital clock</h3>
             <p>Large TrueType Braille digits with fixed-width slots so seconds never shift the layout, plus a date line underneath. Pass <code>--clean</code> for time only.</p>
@@ -1022,7 +1174,7 @@
           </div>
         </article>
 
-        <article class="rim-card tile span-7 reveal">
+        <article class="rim-card tile span-7 reveal" style="--st:3">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠟</span>Animated text effects</h3>
             <p>Nine looping effects inspired by TerminalTextEffects. Short 1 to 3 line text renders automatically in large TrueType Braille; piped multi-line ASCII art stays verbatim.</p>
@@ -1050,7 +1202,7 @@
           </div>
         </article>
 
-        <article class="rim-card tile span-6 reveal">
+        <article class="rim-card tile span-6 reveal" style="--st:4">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠏</span>Procedural scenes</h3>
             <p>Nine built-in mathematical animations with zero external dependencies. Switch live with <code>1</code>..<code>9</code> or arrow keys.</p>
@@ -1078,7 +1230,7 @@
           </div>
         </article>
 
-        <article class="rim-card tile span-6 reveal">
+        <article class="rim-card tile span-6 reveal" style="--st:5">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠇</span>Video, GIFs, and images</h3>
             <p>Play local files or direct HTTP/HTTPS URLs. Images (<code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>) and GIFs decode natively in Rust; video formats (<code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code>) stream through system <code>ffmpeg</code>.</p>
@@ -1107,9 +1259,9 @@
     </section>
 
     <section id="install" class="sec">
-      <div class="braille-rule" aria-hidden="true"><span>⣿⠿⠟⠏⠇⠃⠁⠀</span></div>
+      <div class="braille-rule" aria-hidden="true"><span class="scroll-ramp">⣿⠿⠟⠏⠇⠃⠁⠀</span></div>
       <div class="two-col">
-        <div class="rim-card tile reveal">
+        <div class="rim-card tile reveal" style="--st:0">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠃</span>Install &amp; themes</h3>
             <p style="margin-bottom:16px">Single stripped Rust binary. Run <code>tty-fx --init-config</code> for <code>~/.config/tty-fx/config.toml</code>.</p>
@@ -1142,7 +1294,7 @@
           </div>
         </div>
 
-        <div class="rim-card tile reveal">
+        <div class="rim-card tile reveal" style="--st:1">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠁</span>Controls</h3>
             <div class="kbd-list">
@@ -1194,19 +1346,38 @@
       document.documentElement.classList.add("js-ready");
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // Subtle Braille wave sweep on the real tty-fx wordmark (click to replay)
+      // Kinetic Braille wordmark: entrance sweep + pointer ripple like tty-fx text waves
       const wmEl = document.getElementById("braille-wordmark");
       if (wmEl && !reducedMotion) {
+        const stripes = Array.from(wmEl.querySelectorAll(".bm-s"));
+        let sweepTimer = 0;
         function replaySweep() {
+          clearTimeout(sweepTimer);
           wmEl.classList.remove("is-sweeping");
           void wmEl.getBoundingClientRect();
           wmEl.classList.add("is-sweeping");
+          sweepTimer = setTimeout(() => wmEl.classList.remove("is-sweeping"), 950);
         }
         replaySweep();
         wmEl.addEventListener("click", replaySweep);
+
+        wmEl.addEventListener("pointermove", (e) => {
+          const rect = wmEl.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+          stripes.forEach((s, i) => {
+            const sx = i / Math.max(1, stripes.length - 1);
+            const dist = Math.abs(sx - nx);
+            const lift = dist < 0.28 ? -Math.cos((dist / 0.28) * Math.PI * 0.5) * 7 : 0;
+            s.style.setProperty("--wy", `${lift.toFixed(2)}px`);
+          });
+        });
+
+        wmEl.addEventListener("pointerleave", () => {
+          stripes.forEach((s) => s.style.setProperty("--wy", "0px"));
+        });
       }
 
-      // Sliding indicator for segmented controls
+      // Sliding pill indicator
       function updateIndicator(bar) {
         if (!bar) return;
         const ind = bar.querySelector(".seg-indicator");
@@ -1217,53 +1388,118 @@
         ind.style.opacity = "1";
       }
 
-      // Hero real MP4 mode switcher
-      const DEMOS = {
-        clock: { src: "demos/clock.mp4", poster: "demos/clock.webp", cmd: "tty-fx clock" },
-        echotype: { src: "demos/echotype.mp4", poster: "demos/echotype.webp", cmd: "tty-fx echotype demo.lrc" },
-        text: { src: "demos/text.mp4", poster: "demos/text.webp", cmd: 'tty-fx text waves "tty-fx"' },
-        donut: { src: "demos/donut.mp4", poster: "demos/donut.webp", cmd: "tty-fx donut" },
-        fire: { src: "demos/fire.mp4", poster: "demos/fire.webp", cmd: "tty-fx fire" },
-        audio: { src: "demos/audio.mp4", poster: "demos/audio.webp", cmd: "tty-fx audio" }
+      // Zero-lag stacked video crossfade + auto-cycle progress bar
+      const COMMANDS = {
+        clock: "tty-fx clock",
+        echotype: "tty-fx echotype demo.lrc",
+        text: 'tty-fx text waves "tty-fx"',
+        donut: "tty-fx donut",
+        fire: "tty-fx fire",
+        audio: "tty-fx audio"
       };
-      const MODE_ORDER = Object.keys(DEMOS);
+      const MODE_ORDER = Object.keys(COMMANDS);
+      const RAMP_FRAMES = ["⠁⠃⠇⠏⠟⠿⣿", "⠃⠇⠏⠟⠿⣿⠁", "⠇⠏⠟⠿⣿⠁⠃", "⠏⠟⠿⣿⠁⠃⠇", "⠟⠿⣿⠁⠃⠇⠏", "⠿⣿⠁⠃⠇⠏⠟"];
 
       const modeBar = document.getElementById("mode-seg");
-      const stageVideo = document.getElementById("stage-video");
+      const stageWin = document.getElementById("stage-window");
       const termTitle = document.getElementById("term-title");
+      const termRamp = document.getElementById("term-ramp");
       const stageCmd = document.getElementById("stage-cmd");
       const stageBtn = document.getElementById("stage-cmd-btn");
       const stageStatus = document.getElementById("stage-status");
+      const progressBar = document.getElementById("stage-progress");
 
-      if (reducedMotion && stageVideo) {
-        stageVideo.removeAttribute("autoplay");
-        stageVideo.pause();
+      const videoMap = new Map();
+      document.querySelectorAll("[data-stage-video]").forEach((v) => {
+        videoMap.set(v.dataset.stageVideo, v);
+        if (reducedMotion) {
+          v.removeAttribute("autoplay");
+          v.pause();
+        }
+      });
+
+      let currentMode = "clock";
+      let userPaused = false;
+      let stageHovered = false;
+      let cycleElapsed = 0;
+      const CYCLE_MS = 5200;
+
+      function swapLabel(el, text) {
+        if (!el || el.textContent === text) return;
+        el.classList.add("is-swapping");
+        setTimeout(() => {
+          el.textContent = text;
+          el.classList.remove("is-swapping");
+        }, 110);
       }
 
-      function setMode(mode) {
-        const d = DEMOS[mode];
-        if (!d || !stageVideo) return;
+      function setMode(mode, manual = false) {
+        if (!COMMANDS[mode] || mode === currentMode) return;
+        const prevVid = videoMap.get(currentMode);
+        const nextVid = videoMap.get(mode);
+        currentMode = mode;
+        cycleElapsed = 0;
+
         modeBar.querySelectorAll(".seg-btn").forEach((b) => {
           const on = b.dataset.mode === mode;
           b.classList.toggle("is-active", on);
           b.setAttribute("aria-selected", on ? "true" : "false");
         });
         updateIndicator(modeBar);
-        stageVideo.poster = d.poster;
-        stageVideo.src = d.src;
-        stageVideo.load();
-        if (!reducedMotion) {
-          stageVideo.play().catch(() => {});
+
+        if (prevVid) {
+          prevVid.classList.remove("is-active");
+          setTimeout(() => {
+            if (!prevVid.classList.contains("is-active")) prevVid.pause();
+          }, 240);
         }
-        termTitle.textContent = d.cmd;
-        stageCmd.textContent = d.cmd;
-        stageBtn.dataset.copy = d.cmd;
-        stageStatus.textContent = "copy";
+        if (nextVid) {
+          nextVid.classList.add("is-active");
+          if (!reducedMotion && !userPaused) {
+            nextVid.play().catch(() => {});
+          }
+        }
+
+        const cmd = COMMANDS[mode];
+        swapLabel(termTitle, cmd);
+        swapLabel(stageCmd, cmd);
+        if (termRamp) termRamp.textContent = RAMP_FRAMES[MODE_ORDER.indexOf(mode) % RAMP_FRAMES.length];
+        stageBtn.dataset.copy = cmd;
+        if (!userPaused) stageStatus.textContent = "copy";
+        if (manual && progressBar) progressBar.style.transform = "scaleX(0)";
       }
 
       modeBar.querySelectorAll(".seg-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+        btn.addEventListener("click", () => setMode(btn.dataset.mode, true));
       });
+
+      if (stageWin) {
+        stageWin.addEventListener("pointerenter", () => { stageHovered = true; });
+        stageWin.addEventListener("pointerleave", () => { stageHovered = false; });
+      }
+      if (modeBar) {
+        modeBar.addEventListener("pointerenter", () => { stageHovered = true; });
+        modeBar.addEventListener("pointerleave", () => { stageHovered = false; });
+      }
+
+      // Smooth 60fps auto-cycle progress bar
+      if (!reducedMotion && progressBar) {
+        let lastTs = performance.now();
+        function tick(now) {
+          const dt = Math.min(80, now - lastTs);
+          lastTs = now;
+          if (!userPaused && !stageHovered && document.visibilityState === "visible") {
+            cycleElapsed += dt;
+            if (cycleElapsed >= CYCLE_MS) {
+              const nextIdx = (MODE_ORDER.indexOf(currentMode) + 1) % MODE_ORDER.length;
+              setMode(MODE_ORDER[nextIdx], false);
+            }
+            progressBar.style.transform = `scaleX(${Math.min(1, cycleElapsed / CYCLE_MS).toFixed(4)})`;
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
 
       // Install segmented switcher
       const INSTALL = {
@@ -1290,22 +1526,22 @@
         });
       });
 
-      // Keyboard controls (1-6 switch mode, Space pauses video)
+      // Keyboard shortcuts (1-6 switch mode, Space pause)
       window.addEventListener("keydown", (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) || "";
         if (tag === "INPUT" || tag === "TEXTAREA") return;
         if (e.key >= "1" && e.key <= "6") {
-          setMode(MODE_ORDER[Number(e.key) - 1]);
-        } else if (e.code === "Space" && tag !== "BUTTON" && tag !== "A" && stageVideo) {
+          setMode(MODE_ORDER[Number(e.key) - 1], true);
+        } else if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {
           e.preventDefault();
-          if (stageVideo.paused) {
-            stageVideo.play().catch(() => {});
-            stageStatus.textContent = "copy";
-          } else {
-            stageVideo.pause();
-            stageStatus.textContent = "paused";
+          const activeVid = videoMap.get(currentMode);
+          userPaused = !userPaused;
+          if (activeVid) {
+            if (userPaused) activeVid.pause();
+            else activeVid.play().catch(() => {});
           }
+          stageStatus.textContent = userPaused ? "paused" : "copy";
         }
       });
 
@@ -1323,7 +1559,7 @@
             stageStatus.textContent = "copied";
             stageStatus.classList.add("copied");
             setTimeout(() => {
-              stageStatus.textContent = stageVideo && stageVideo.paused ? "paused" : "copy";
+              stageStatus.textContent = userPaused ? "paused" : "copy";
               stageStatus.classList.remove("copied");
             }, 1200);
             return;
@@ -1345,7 +1581,7 @@
         });
       });
 
-      // Lazy autoplay bento videos only when visible (honors reduced motion)
+      // Lazy play bento videos only when visible (shares cached MP4s from hero stage)
       if (!reducedMotion && "IntersectionObserver" in window) {
         const vio = new IntersectionObserver(
           (entries) => {
@@ -1362,12 +1598,12 @@
               }
             });
           },
-          { rootMargin: "120px" }
+          { rootMargin: "140px" }
         );
         document.querySelectorAll(".lazy-video").forEach((v) => vio.observe(v));
       }
 
-      // Cursor specular rim highlight
+      // Cursor specular rim + inner spotlight
       if (!reducedMotion) {
         document.querySelectorAll(".rim-card").forEach((card) => {
           card.addEventListener("pointermove", (e) => {
@@ -1395,6 +1631,19 @@
         reveals.forEach((el) => rio.observe(el));
       } else {
         reveals.forEach((el) => el.classList.add("is-visible"));
+      }
+
+      // Subtle scroll-linked Braille ramp shift on dividers
+      const scrollRamps = Array.from(document.querySelectorAll(".scroll-ramp"));
+      if (!reducedMotion && scrollRamps.length) {
+        const seq = "⠀⠁⠃⠇⠏⠟⠿⣿";
+        window.addEventListener("scroll", () => {
+          const shift = Math.floor(window.scrollY / 90) % seq.length;
+          const rotated = seq.slice(shift) + seq.slice(0, shift);
+          scrollRamps.forEach((el, idx) => {
+            el.textContent = idx % 2 === 0 ? rotated : rotated.split("").reverse().join("");
+          });
+        }, { passive: true });
       }
 
       function initBars() {
