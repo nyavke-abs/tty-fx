@@ -1,6 +1,6 @@
 [package]
 name = "tty-fx"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Terminal ASCII player for video, GIFs, images, scenes, audio visualizer, clock, text effects, and karaoke lyrics"
 license = "MIT"

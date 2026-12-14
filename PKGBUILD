@@ -1,5 +1,5 @@
 pkgname=tty-fx
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="Terminal ASCII player for video, GIFs, scenes, audio visualizer, clock, text effects, and karaoke lyrics"
 arch=('x86_64' 'aarch64')

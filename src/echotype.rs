@@ -211,7 +211,7 @@ fn run_live_lyrics(mut opts: EchoTypeOptions, ttf: Option<&TrueTypeFont>) -> Res
 
     let http_cfg = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(6)))
-        .user_agent("tty-fx/0.1.0")
+        .user_agent(concat!("tty-fx/", env!("CARGO_PKG_VERSION")))
         .http_status_as_error(false)
         .build();
     let agent: ureq::Agent = http_cfg.into();
