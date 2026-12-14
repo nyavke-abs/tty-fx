@@ -8,7 +8,7 @@ readme = "README.md"
 repository = "https://github.com/nyavke-abs/tty-fx"
 keywords = ["cli", "ascii", "terminal", "video", "animation"]
 categories = ["command-line-utilities", "multimedia::video"]
-exclude = ["assets/*", "PKGBUILD", ".SRCINFO", ".github/*", "README.ru.md"]
+exclude = ["assets/*", "docs/*", "PKGBUILD", ".SRCINFO", ".github/*", "README.ru.md"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
