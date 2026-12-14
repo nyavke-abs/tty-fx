@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tty-fx: Terminal visuals in one Rust binary</title>
-  <meta name="description" content="Single-binary Rust terminal tool for video, GIFs, 9 ASCII scenes, Braille text effects, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.">
+  <meta name="description" content="Single-binary Rust terminal tool for video, GIFs, 9 ASCII scenes, animated Braille text, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.">
   <meta property="og:title" content="tty-fx">
   <meta property="og:description" content="Video, GIFs, 9 ASCII scenes, Braille text effects, digital clock, live MPRIS2 karaoke lyrics, and FFT audio in one Rust binary.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://nyavke-abs.github.io/tty-fx/">
-  <meta property="og:image" content="https://nyavke-abs.github.io/tty-fx/assets/clock.gif">
+  <meta property="og:image" content="https://nyavke-abs.github.io/tty-fx/demos/clock.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #050506;
@@ -20,6 +20,7 @@
       --surface-2: #141417;
       --surface-3: #1c1c21;
       --term-bg: #08080a;
+      --dot-grid: rgba(255, 255, 255, 0.045);
       --border: rgba(255, 255, 255, 0.08);
       --border-top: rgba(255, 255, 255, 0.16);
       --border-strong: rgba(255, 255, 255, 0.18);
@@ -34,7 +35,7 @@
       --ok: #4ade80;
       --shadow-stage: 0 32px 90px rgba(0, 0, 0, 0.85);
       --sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      --mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+      --mono: "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
@@ -71,7 +72,36 @@
       outline-offset: 2px;
     }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Subtle 2x4 Braille dot matrix field behind the hero */
+    .hero-backdrop {
+      position: relative;
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .hero-backdrop::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 75% 65% at 50% 28%, transparent 15%, var(--bg) 82%);
+      pointer-events: none;
+    }
+
     .wrap {
+      position: relative;
+      z-index: 1;
       max-width: 1080px;
       margin: 0 auto;
       padding-inline: 24px;
@@ -91,10 +121,15 @@
       align-items: center;
       gap: 10px;
       font-family: var(--mono);
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 500;
       letter-spacing: -0.02em;
       white-space: nowrap;
+    }
+
+    .brand-mark {
+      color: var(--ink-2);
+      letter-spacing: 0.04em;
     }
 
     .ver {
@@ -130,24 +165,38 @@
 
     /* Hero */
     .hero {
-      padding: 24px 0 80px;
+      padding: 22px 0 80px;
       text-align: center;
     }
 
-    .hero h1 {
-      margin: 0 auto 16px;
-      max-width: 14ch;
-      font-size: clamp(44px, 7vw, 72px);
-      line-height: 1.02;
-      font-weight: 500;
-      letter-spacing: -0.045em;
-      text-wrap: balance;
+    .braille-hero {
+      display: block;
+      width: min(440px, 84vw);
+      height: auto;
+      margin: 8px auto 24px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: opacity 180ms var(--ease);
+    }
+
+    .braille-hero:hover {
+      opacity: 0.9;
+    }
+
+    .braille-hero.is-sweeping .bm-s {
+      animation: brailleSweep 520ms var(--ease) both;
+      animation-delay: calc(var(--d) * 20ms);
+    }
+
+    @keyframes brailleSweep {
+      0% { opacity: 0.55; transform: translateY(3px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
     .hero-sub {
-      margin: 0 auto 28px;
-      max-width: 54ch;
-      font-size: 17px;
+      margin: 0 auto 26px;
+      max-width: 56ch;
+      font-size: 16.5px;
       line-height: 1.55;
       color: var(--ink-2);
     }
@@ -158,7 +207,7 @@
       justify-content: center;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 30px;
+      margin-bottom: 32px;
     }
 
     .install-pill {
@@ -230,9 +279,9 @@
       transform: scale(0.98);
     }
 
-    /* Interactive Terminal Playground */
+    /* Stage */
     .stage-shell {
-      max-width: 880px;
+      max-width: 900px;
       margin: 0 auto;
     }
 
@@ -346,53 +395,26 @@
       color: var(--ink-3);
     }
 
-    .theme-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .term-ramp {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-3);
+      letter-spacing: 0.08em;
+      user-select: none;
     }
 
-    .theme-dot {
-      width: 18px;
-      height: 18px;
-      padding: 0;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      background-color: var(--surface-3);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 140ms var(--ease), border-color 140ms var(--ease);
-    }
-
-    .theme-dot:hover {
-      transform: scale(1.16);
-    }
-
-    .theme-dot.is-active {
-      border-color: var(--ink);
-      transform: scale(1.12);
-    }
-
-    .theme-dot i {
-      display: block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    .stage-canvas-wrap {
-      position: relative;
+    .stage-media {
       background-color: var(--term-bg);
-      aspect-ratio: 16 / 6.8;
+      aspect-ratio: 1440 / 620;
       width: 100%;
     }
 
-    .stage-canvas {
+    .stage-video {
       display: block;
       width: 100%;
       height: 100%;
+      object-fit: cover;
+      background-color: var(--term-bg);
     }
 
     .stage-bar {
@@ -459,10 +481,28 @@
       font-size: 11px;
     }
 
+    /* Braille divider */
+    .braille-rule {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--ink-3);
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      user-select: none;
+    }
+
+    .braille-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border);
+    }
+
     /* Sections */
     .sec {
-      padding: 80px 0;
-      border-top: 1px solid var(--border);
+      padding: 72px 0;
     }
 
     .sec-head {
@@ -471,12 +511,12 @@
       justify-content: space-between;
       gap: 24px;
       flex-wrap: wrap;
-      margin-bottom: 36px;
+      margin: 22px 0 36px;
     }
 
     .sec-head h2 {
       margin: 0;
-      font-size: clamp(28px, 4vw, 40px);
+      font-size: clamp(28px, 4vw, 38px);
       line-height: 1.08;
       font-weight: 500;
       letter-spacing: -0.035em;
@@ -484,7 +524,7 @@
 
     .sec-head p {
       margin: 0;
-      max-width: 46ch;
+      max-width: 48ch;
       color: var(--ink-2);
       font-size: 15px;
     }
@@ -508,11 +548,21 @@
     .span-6 { grid-column: span 6; }
     .span-5 { grid-column: span 5; }
 
-    .tile h3 {
+    .tile-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       margin: 0 0 8px;
       font-size: 19px;
       font-weight: 500;
       letter-spacing: -0.025em;
+    }
+
+    .tile-glyph {
+      font-family: var(--mono);
+      font-size: 16px;
+      color: var(--ink-3);
+      user-select: none;
     }
 
     .tile p {
@@ -527,13 +577,20 @@
       color: var(--ink);
     }
 
-    .mini-screen {
+    .demo-frame {
       width: 100%;
-      aspect-ratio: 16 / 7.5;
+      aspect-ratio: 1440 / 620;
       border-radius: 10px;
+      overflow: hidden;
       background-color: var(--term-bg);
       border: 1px solid var(--border);
+    }
+
+    .demo-frame video {
       display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .chip-row {
@@ -579,6 +636,7 @@
       grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
       gap: 16px;
       align-items: stretch;
+      margin-top: 22px;
     }
 
     .cmd-block {
@@ -786,14 +844,13 @@
     @media (max-width: 640px) {
       .wrap { padding-inline: 16px; }
       .topbar { height: auto; padding-block: 14px; flex-wrap: wrap; }
-      .hero { padding: 24px 0 60px; }
-      .sec { padding: 56px 0; }
+      .hero { padding: 18px 0 56px; }
+      .sec { padding: 52px 0; }
       .seg-bar { display: flex; flex-wrap: wrap; justify-content: center; border-radius: 16px; }
       .seg-indicator { display: none; }
       .seg-btn.is-active { background-color: var(--surface-3); }
       .seg-btn, .nav a, .theme-pill { min-height: 44px; }
-      .stage-canvas-wrap { aspect-ratio: 16 / 10; }
-      .term-title { display: none; }
+      .term-ramp { display: none; }
       .stage-hints .kbd-tip { display: none; }
       .tile { padding: 20px; }
       .kbd-row { flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -808,25 +865,47 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="topbar">
-      <a class="brand" href="#top">
-        <span>tty-fx</span>
-        <span class="ver">v0.1.0</span>
-      </a>
-      <nav class="nav" aria-label="Primary">
-        <a href="#modes">Modes</a>
-        <a href="#install">Install</a>
-        <a href="https://crates.io/crates/tty-fx" target="_blank" rel="noopener noreferrer">crates.io</a>
-        <a href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </nav>
-    </header>
+  <div class="hero-backdrop">
+    <div class="wrap">
+      <header class="topbar">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">⣿</span>
+          <span>tty-fx</span>
+          <span class="ver">v0.1.0</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#modes">Modes</a>
+          <a href="#install">Install</a>
+          <a href="https://crates.io/crates/tty-fx" target="_blank" rel="noopener noreferrer">crates.io</a>
+          <a href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </header>
 
-    <main id="top">
-      <section class="hero">
-        <h1>Visuals for your terminal</h1>
+      <section id="top" class="hero">
+        <h1 class="sr-only">tty-fx</h1>
+        <svg id="braille-wordmark" class="braille-hero" viewBox="0 0 476 152" role="img" aria-label="tty-fx rendered in 2x4 Braille dots">
+  <path class="bm-s" style="--d:0" d="M16,16h2.7v2.7h-2.7zM16,20h2.7v2.7h-2.7zM24,16h2.7v2.7h-2.7zM24,20h2.7v2.7h-2.7zM0,40h2.7v2.7h-2.7zM4,36h2.7v2.7h-2.7zM4,40h2.7v2.7h-2.7zM12,32h2.7v2.7h-2.7zM12,36h2.7v2.7h-2.7zM12,40h2.7v2.7h-2.7zM16,28h2.7v2.7h-2.7zM16,32h2.7v2.7h-2.7zM16,36h2.7v2.7h-2.7zM16,40h2.7v2.7h-2.7zM24,28h2.7v2.7h-2.7zM24,32h2.7v2.7h-2.7zM24,36h2.7v2.7h-2.7zM24,40h2.7v2.7h-2.7zM0,48h2.7v2.7h-2.7zM4,48h2.7v2.7h-2.7zM12,48h2.7v2.7h-2.7zM12,52h2.7v2.7h-2.7zM12,56h2.7v2.7h-2.7zM12,60h2.7v2.7h-2.7zM16,48h2.7v2.7h-2.7zM16,52h2.7v2.7h-2.7zM16,56h2.7v2.7h-2.7zM16,60h2.7v2.7h-2.7zM24,48h2.7v2.7h-2.7zM24,52h2.7v2.7h-2.7zM24,56h2.7v2.7h-2.7zM24,60h2.7v2.7h-2.7zM12,68h2.7v2.7h-2.7zM12,72h2.7v2.7h-2.7zM12,76h2.7v2.7h-2.7zM12,80h2.7v2.7h-2.7zM16,68h2.7v2.7h-2.7zM16,72h2.7v2.7h-2.7zM16,76h2.7v2.7h-2.7zM16,80h2.7v2.7h-2.7zM24,68h2.7v2.7h-2.7zM24,72h2.7v2.7h-2.7zM24,76h2.7v2.7h-2.7zM24,80h2.7v2.7h-2.7zM12,88h2.7v2.7h-2.7zM12,92h2.7v2.7h-2.7zM12,96h2.7v2.7h-2.7zM12,100h2.7v2.7h-2.7zM16,88h2.7v2.7h-2.7zM16,92h2.7v2.7h-2.7zM16,96h2.7v2.7h-2.7zM16,100h2.7v2.7h-2.7zM24,88h2.7v2.7h-2.7zM24,92h2.7v2.7h-2.7zM24,96h2.7v2.7h-2.7zM24,100h2.7v2.7h-2.7zM16,108h2.7v2.7h-2.7zM24,108h2.7v2.7h-2.7zM24,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:1" d="M28,16h2.7v2.7h-2.7zM28,20h2.7v2.7h-2.7zM28,28h2.7v2.7h-2.7zM28,32h2.7v2.7h-2.7zM28,36h2.7v2.7h-2.7zM28,40h2.7v2.7h-2.7zM36,32h2.7v2.7h-2.7zM36,36h2.7v2.7h-2.7zM36,40h2.7v2.7h-2.7zM40,36h2.7v2.7h-2.7zM40,40h2.7v2.7h-2.7zM48,36h2.7v2.7h-2.7zM48,40h2.7v2.7h-2.7zM52,36h2.7v2.7h-2.7zM52,40h2.7v2.7h-2.7zM28,48h2.7v2.7h-2.7zM28,52h2.7v2.7h-2.7zM28,56h2.7v2.7h-2.7zM28,60h2.7v2.7h-2.7zM36,48h2.7v2.7h-2.7zM40,48h2.7v2.7h-2.7zM48,48h2.7v2.7h-2.7zM52,48h2.7v2.7h-2.7zM28,68h2.7v2.7h-2.7zM28,72h2.7v2.7h-2.7zM28,76h2.7v2.7h-2.7zM28,80h2.7v2.7h-2.7zM28,88h2.7v2.7h-2.7zM28,92h2.7v2.7h-2.7zM28,96h2.7v2.7h-2.7zM28,100h2.7v2.7h-2.7zM36,96h2.7v2.7h-2.7zM36,100h2.7v2.7h-2.7zM40,100h2.7v2.7h-2.7zM48,100h2.7v2.7h-2.7zM52,100h2.7v2.7h-2.7zM28,108h2.7v2.7h-2.7zM28,112h2.7v2.7h-2.7zM36,108h2.7v2.7h-2.7zM36,112h2.7v2.7h-2.7zM40,108h2.7v2.7h-2.7zM40,112h2.7v2.7h-2.7zM48,108h2.7v2.7h-2.7zM48,112h2.7v2.7h-2.7zM52,108h2.7v2.7h-2.7zM52,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:2" d="M60,36h2.7v2.7h-2.7zM60,40h2.7v2.7h-2.7zM76,40h2.7v2.7h-2.7zM60,48h2.7v2.7h-2.7zM76,48h2.7v2.7h-2.7zM60,96h2.7v2.7h-2.7zM60,100h2.7v2.7h-2.7zM60,108h2.7v2.7h-2.7zM60,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:3" d="M96,16h2.7v2.7h-2.7zM96,20h2.7v2.7h-2.7zM100,16h2.7v2.7h-2.7zM100,20h2.7v2.7h-2.7zM84,36h2.7v2.7h-2.7zM84,40h2.7v2.7h-2.7zM88,32h2.7v2.7h-2.7zM88,36h2.7v2.7h-2.7zM88,40h2.7v2.7h-2.7zM96,28h2.7v2.7h-2.7zM96,32h2.7v2.7h-2.7zM96,36h2.7v2.7h-2.7zM96,40h2.7v2.7h-2.7zM100,28h2.7v2.7h-2.7zM100,32h2.7v2.7h-2.7zM100,36h2.7v2.7h-2.7zM100,40h2.7v2.7h-2.7zM84,48h2.7v2.7h-2.7zM88,48h2.7v2.7h-2.7zM88,52h2.7v2.7h-2.7zM88,56h2.7v2.7h-2.7zM88,60h2.7v2.7h-2.7zM96,48h2.7v2.7h-2.7zM96,52h2.7v2.7h-2.7zM96,56h2.7v2.7h-2.7zM96,60h2.7v2.7h-2.7zM100,48h2.7v2.7h-2.7zM100,52h2.7v2.7h-2.7zM100,56h2.7v2.7h-2.7zM100,60h2.7v2.7h-2.7zM88,68h2.7v2.7h-2.7zM88,72h2.7v2.7h-2.7zM88,76h2.7v2.7h-2.7zM88,80h2.7v2.7h-2.7zM96,68h2.7v2.7h-2.7zM96,72h2.7v2.7h-2.7zM96,76h2.7v2.7h-2.7zM96,80h2.7v2.7h-2.7zM100,68h2.7v2.7h-2.7zM100,72h2.7v2.7h-2.7zM100,76h2.7v2.7h-2.7zM100,80h2.7v2.7h-2.7zM88,88h2.7v2.7h-2.7zM88,92h2.7v2.7h-2.7zM88,96h2.7v2.7h-2.7zM88,100h2.7v2.7h-2.7zM96,88h2.7v2.7h-2.7zM96,92h2.7v2.7h-2.7zM96,96h2.7v2.7h-2.7zM96,100h2.7v2.7h-2.7zM100,88h2.7v2.7h-2.7zM100,92h2.7v2.7h-2.7zM100,96h2.7v2.7h-2.7zM100,100h2.7v2.7h-2.7zM96,108h2.7v2.7h-2.7zM100,108h2.7v2.7h-2.7zM100,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:4" d="M108,16h2.7v2.7h-2.7zM108,20h2.7v2.7h-2.7zM108,28h2.7v2.7h-2.7zM108,32h2.7v2.7h-2.7zM108,36h2.7v2.7h-2.7zM108,40h2.7v2.7h-2.7zM112,32h2.7v2.7h-2.7zM112,36h2.7v2.7h-2.7zM112,40h2.7v2.7h-2.7zM120,36h2.7v2.7h-2.7zM120,40h2.7v2.7h-2.7zM124,36h2.7v2.7h-2.7zM124,40h2.7v2.7h-2.7zM108,48h2.7v2.7h-2.7zM108,52h2.7v2.7h-2.7zM108,56h2.7v2.7h-2.7zM108,60h2.7v2.7h-2.7zM112,48h2.7v2.7h-2.7zM120,48h2.7v2.7h-2.7zM124,48h2.7v2.7h-2.7zM108,68h2.7v2.7h-2.7zM108,72h2.7v2.7h-2.7zM108,76h2.7v2.7h-2.7zM108,80h2.7v2.7h-2.7zM108,88h2.7v2.7h-2.7zM108,92h2.7v2.7h-2.7zM108,96h2.7v2.7h-2.7zM108,100h2.7v2.7h-2.7zM112,96h2.7v2.7h-2.7zM112,100h2.7v2.7h-2.7zM120,100h2.7v2.7h-2.7zM124,100h2.7v2.7h-2.7zM108,108h2.7v2.7h-2.7zM108,112h2.7v2.7h-2.7zM112,108h2.7v2.7h-2.7zM112,112h2.7v2.7h-2.7zM120,108h2.7v2.7h-2.7zM120,112h2.7v2.7h-2.7zM124,108h2.7v2.7h-2.7zM124,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:5" d="M132,36h2.7v2.7h-2.7zM132,40h2.7v2.7h-2.7zM136,36h2.7v2.7h-2.7zM136,40h2.7v2.7h-2.7zM148,36h2.7v2.7h-2.7zM156,36h2.7v2.7h-2.7zM156,40h2.7v2.7h-2.7zM132,48h2.7v2.7h-2.7zM136,48h2.7v2.7h-2.7zM156,48h2.7v2.7h-2.7zM132,100h2.7v2.7h-2.7zM136,96h2.7v2.7h-2.7zM136,100h2.7v2.7h-2.7zM132,108h2.7v2.7h-2.7zM132,112h2.7v2.7h-2.7zM136,108h2.7v2.7h-2.7zM136,112h2.7v2.7h-2.7zM156,136h2.7v2.7h-2.7zM156,140h2.7v2.7h-2.7zM156,148h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:6" d="M160,36h2.7v2.7h-2.7zM160,40h2.7v2.7h-2.7zM168,36h2.7v2.7h-2.7zM168,40h2.7v2.7h-2.7zM172,36h2.7v2.7h-2.7zM172,40h2.7v2.7h-2.7zM160,48h2.7v2.7h-2.7zM160,52h2.7v2.7h-2.7zM160,56h2.7v2.7h-2.7zM160,60h2.7v2.7h-2.7zM168,48h2.7v2.7h-2.7zM168,52h2.7v2.7h-2.7zM168,56h2.7v2.7h-2.7zM168,60h2.7v2.7h-2.7zM172,48h2.7v2.7h-2.7zM172,52h2.7v2.7h-2.7zM172,56h2.7v2.7h-2.7zM172,60h2.7v2.7h-2.7zM180,48h2.7v2.7h-2.7zM180,52h2.7v2.7h-2.7zM180,56h2.7v2.7h-2.7zM180,60h2.7v2.7h-2.7zM168,68h2.7v2.7h-2.7zM168,72h2.7v2.7h-2.7zM172,68h2.7v2.7h-2.7zM172,72h2.7v2.7h-2.7zM172,76h2.7v2.7h-2.7zM172,80h2.7v2.7h-2.7zM180,68h2.7v2.7h-2.7zM180,72h2.7v2.7h-2.7zM180,76h2.7v2.7h-2.7zM180,80h2.7v2.7h-2.7zM172,88h2.7v2.7h-2.7zM180,88h2.7v2.7h-2.7zM180,92h2.7v2.7h-2.7zM180,96h2.7v2.7h-2.7zM160,136h2.7v2.7h-2.7zM160,140h2.7v2.7h-2.7zM168,132h2.7v2.7h-2.7zM168,136h2.7v2.7h-2.7zM168,140h2.7v2.7h-2.7zM172,132h2.7v2.7h-2.7zM172,136h2.7v2.7h-2.7zM172,140h2.7v2.7h-2.7zM180,128h2.7v2.7h-2.7zM180,132h2.7v2.7h-2.7zM180,136h2.7v2.7h-2.7zM180,140h2.7v2.7h-2.7zM160,148h2.7v2.7h-2.7zM168,148h2.7v2.7h-2.7zM172,148h2.7v2.7h-2.7zM180,148h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:7" d="M184,60h2.7v2.7h-2.7zM184,68h2.7v2.7h-2.7zM184,72h2.7v2.7h-2.7zM184,76h2.7v2.7h-2.7zM184,80h2.7v2.7h-2.7zM192,76h2.7v2.7h-2.7zM192,80h2.7v2.7h-2.7zM204,80h2.7v2.7h-2.7zM208,68h2.7v2.7h-2.7zM208,72h2.7v2.7h-2.7zM208,76h2.7v2.7h-2.7zM208,80h2.7v2.7h-2.7zM184,88h2.7v2.7h-2.7zM184,92h2.7v2.7h-2.7zM184,96h2.7v2.7h-2.7zM184,100h2.7v2.7h-2.7zM192,88h2.7v2.7h-2.7zM192,92h2.7v2.7h-2.7zM192,96h2.7v2.7h-2.7zM192,100h2.7v2.7h-2.7zM196,92h2.7v2.7h-2.7zM196,96h2.7v2.7h-2.7zM196,100h2.7v2.7h-2.7zM204,88h2.7v2.7h-2.7zM204,92h2.7v2.7h-2.7zM204,96h2.7v2.7h-2.7zM204,100h2.7v2.7h-2.7zM208,88h2.7v2.7h-2.7zM208,92h2.7v2.7h-2.7zM208,96h2.7v2.7h-2.7zM208,100h2.7v2.7h-2.7zM184,108h2.7v2.7h-2.7zM184,112h2.7v2.7h-2.7zM184,116h2.7v2.7h-2.7zM184,120h2.7v2.7h-2.7zM192,108h2.7v2.7h-2.7zM192,112h2.7v2.7h-2.7zM192,116h2.7v2.7h-2.7zM192,120h2.7v2.7h-2.7zM196,108h2.7v2.7h-2.7zM196,112h2.7v2.7h-2.7zM196,116h2.7v2.7h-2.7zM196,120h2.7v2.7h-2.7zM204,108h2.7v2.7h-2.7zM204,112h2.7v2.7h-2.7zM204,116h2.7v2.7h-2.7zM204,120h2.7v2.7h-2.7zM208,108h2.7v2.7h-2.7zM208,112h2.7v2.7h-2.7zM208,116h2.7v2.7h-2.7zM184,128h2.7v2.7h-2.7zM184,132h2.7v2.7h-2.7zM184,136h2.7v2.7h-2.7zM184,140h2.7v2.7h-2.7zM192,128h2.7v2.7h-2.7zM192,132h2.7v2.7h-2.7zM192,136h2.7v2.7h-2.7zM192,140h2.7v2.7h-2.7zM196,128h2.7v2.7h-2.7zM196,132h2.7v2.7h-2.7zM196,136h2.7v2.7h-2.7zM204,128h2.7v2.7h-2.7zM184,148h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:8" d="M220,36h2.7v2.7h-2.7zM220,40h2.7v2.7h-2.7zM228,36h2.7v2.7h-2.7zM228,40h2.7v2.7h-2.7zM232,36h2.7v2.7h-2.7zM232,40h2.7v2.7h-2.7zM216,52h2.7v2.7h-2.7zM216,56h2.7v2.7h-2.7zM216,60h2.7v2.7h-2.7zM220,48h2.7v2.7h-2.7zM220,52h2.7v2.7h-2.7zM220,56h2.7v2.7h-2.7zM220,60h2.7v2.7h-2.7zM228,48h2.7v2.7h-2.7zM228,52h2.7v2.7h-2.7zM228,56h2.7v2.7h-2.7zM228,60h2.7v2.7h-2.7zM232,48h2.7v2.7h-2.7zM232,52h2.7v2.7h-2.7zM232,56h2.7v2.7h-2.7zM232,60h2.7v2.7h-2.7zM216,68h2.7v2.7h-2.7zM216,72h2.7v2.7h-2.7zM216,76h2.7v2.7h-2.7zM216,80h2.7v2.7h-2.7zM220,68h2.7v2.7h-2.7zM220,72h2.7v2.7h-2.7zM220,76h2.7v2.7h-2.7zM220,80h2.7v2.7h-2.7zM228,68h2.7v2.7h-2.7zM228,72h2.7v2.7h-2.7zM228,76h2.7v2.7h-2.7zM232,68h2.7v2.7h-2.7zM216,88h2.7v2.7h-2.7zM216,92h2.7v2.7h-2.7zM216,96h2.7v2.7h-2.7zM216,100h2.7v2.7h-2.7zM220,88h2.7v2.7h-2.7zM220,92h2.7v2.7h-2.7zM216,108h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:9" d="M240,36h2.7v2.7h-2.7zM240,40h2.7v2.7h-2.7zM244,36h2.7v2.7h-2.7zM240,48h2.7v2.7h-2.7zM240,52h2.7v2.7h-2.7zM256,68h2.7v2.7h-2.7zM256,72h2.7v2.7h-2.7zM256,76h2.7v2.7h-2.7zM256,80h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:10" d="M264,68h2.7v2.7h-2.7zM264,72h2.7v2.7h-2.7zM264,76h2.7v2.7h-2.7zM264,80h2.7v2.7h-2.7zM268,68h2.7v2.7h-2.7zM268,72h2.7v2.7h-2.7zM268,76h2.7v2.7h-2.7zM268,80h2.7v2.7h-2.7zM276,68h2.7v2.7h-2.7zM276,72h2.7v2.7h-2.7zM276,76h2.7v2.7h-2.7zM276,80h2.7v2.7h-2.7zM280,68h2.7v2.7h-2.7zM280,72h2.7v2.7h-2.7zM280,76h2.7v2.7h-2.7zM280,80h2.7v2.7h-2.7zM288,68h2.7v2.7h-2.7zM288,72h2.7v2.7h-2.7zM288,76h2.7v2.7h-2.7zM288,80h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:11" d="M292,68h2.7v2.7h-2.7zM292,72h2.7v2.7h-2.7zM292,76h2.7v2.7h-2.7zM292,80h2.7v2.7h-2.7zM300,68h2.7v2.7h-2.7zM300,72h2.7v2.7h-2.7zM300,76h2.7v2.7h-2.7zM300,80h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:12" d="M328,16h2.7v2.7h-2.7zM328,20h2.7v2.7h-2.7zM336,8h2.7v2.7h-2.7zM336,12h2.7v2.7h-2.7zM336,16h2.7v2.7h-2.7zM336,20h2.7v2.7h-2.7zM340,8h2.7v2.7h-2.7zM340,12h2.7v2.7h-2.7zM340,16h2.7v2.7h-2.7zM340,20h2.7v2.7h-2.7zM316,36h2.7v2.7h-2.7zM316,40h2.7v2.7h-2.7zM324,36h2.7v2.7h-2.7zM324,40h2.7v2.7h-2.7zM328,28h2.7v2.7h-2.7zM328,32h2.7v2.7h-2.7zM328,36h2.7v2.7h-2.7zM328,40h2.7v2.7h-2.7zM336,28h2.7v2.7h-2.7zM336,32h2.7v2.7h-2.7zM336,36h2.7v2.7h-2.7zM336,40h2.7v2.7h-2.7zM340,28h2.7v2.7h-2.7zM340,32h2.7v2.7h-2.7zM340,36h2.7v2.7h-2.7zM340,40h2.7v2.7h-2.7zM316,48h2.7v2.7h-2.7zM324,48h2.7v2.7h-2.7zM328,48h2.7v2.7h-2.7zM328,52h2.7v2.7h-2.7zM328,56h2.7v2.7h-2.7zM328,60h2.7v2.7h-2.7zM336,48h2.7v2.7h-2.7zM336,52h2.7v2.7h-2.7zM336,56h2.7v2.7h-2.7zM336,60h2.7v2.7h-2.7zM340,48h2.7v2.7h-2.7zM340,52h2.7v2.7h-2.7zM340,56h2.7v2.7h-2.7zM340,60h2.7v2.7h-2.7zM328,68h2.7v2.7h-2.7zM328,72h2.7v2.7h-2.7zM328,76h2.7v2.7h-2.7zM328,80h2.7v2.7h-2.7zM336,68h2.7v2.7h-2.7zM336,72h2.7v2.7h-2.7zM336,76h2.7v2.7h-2.7zM336,80h2.7v2.7h-2.7zM340,68h2.7v2.7h-2.7zM340,72h2.7v2.7h-2.7zM340,76h2.7v2.7h-2.7zM340,80h2.7v2.7h-2.7zM328,88h2.7v2.7h-2.7zM328,92h2.7v2.7h-2.7zM328,96h2.7v2.7h-2.7zM328,100h2.7v2.7h-2.7zM336,88h2.7v2.7h-2.7zM336,92h2.7v2.7h-2.7zM336,96h2.7v2.7h-2.7zM336,100h2.7v2.7h-2.7zM340,88h2.7v2.7h-2.7zM340,92h2.7v2.7h-2.7zM340,96h2.7v2.7h-2.7zM340,100h2.7v2.7h-2.7zM328,108h2.7v2.7h-2.7zM328,112h2.7v2.7h-2.7zM336,108h2.7v2.7h-2.7zM336,112h2.7v2.7h-2.7zM340,108h2.7v2.7h-2.7zM340,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:13" d="M348,0h2.7v2.7h-2.7zM352,0h2.7v2.7h-2.7zM360,0h2.7v2.7h-2.7zM364,0h2.7v2.7h-2.7zM348,8h2.7v2.7h-2.7zM348,12h2.7v2.7h-2.7zM348,16h2.7v2.7h-2.7zM348,20h2.7v2.7h-2.7zM352,8h2.7v2.7h-2.7zM352,12h2.7v2.7h-2.7zM352,16h2.7v2.7h-2.7zM352,20h2.7v2.7h-2.7zM360,8h2.7v2.7h-2.7zM360,12h2.7v2.7h-2.7zM360,16h2.7v2.7h-2.7zM364,8h2.7v2.7h-2.7zM364,12h2.7v2.7h-2.7zM364,16h2.7v2.7h-2.7zM348,28h2.7v2.7h-2.7zM348,32h2.7v2.7h-2.7zM348,36h2.7v2.7h-2.7zM348,40h2.7v2.7h-2.7zM352,28h2.7v2.7h-2.7zM352,32h2.7v2.7h-2.7zM352,36h2.7v2.7h-2.7zM352,40h2.7v2.7h-2.7zM360,36h2.7v2.7h-2.7zM360,40h2.7v2.7h-2.7zM364,36h2.7v2.7h-2.7zM364,40h2.7v2.7h-2.7zM348,48h2.7v2.7h-2.7zM348,52h2.7v2.7h-2.7zM348,56h2.7v2.7h-2.7zM348,60h2.7v2.7h-2.7zM352,48h2.7v2.7h-2.7zM352,52h2.7v2.7h-2.7zM352,56h2.7v2.7h-2.7zM352,60h2.7v2.7h-2.7zM360,48h2.7v2.7h-2.7zM364,48h2.7v2.7h-2.7zM348,68h2.7v2.7h-2.7zM348,72h2.7v2.7h-2.7zM348,76h2.7v2.7h-2.7zM348,80h2.7v2.7h-2.7zM352,68h2.7v2.7h-2.7zM352,72h2.7v2.7h-2.7zM352,76h2.7v2.7h-2.7zM352,80h2.7v2.7h-2.7zM348,88h2.7v2.7h-2.7zM348,92h2.7v2.7h-2.7zM348,96h2.7v2.7h-2.7zM348,100h2.7v2.7h-2.7zM352,88h2.7v2.7h-2.7zM352,92h2.7v2.7h-2.7zM352,96h2.7v2.7h-2.7zM352,100h2.7v2.7h-2.7zM348,108h2.7v2.7h-2.7zM348,112h2.7v2.7h-2.7zM352,108h2.7v2.7h-2.7zM352,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:14" d="M372,0h2.7v2.7h-2.7zM376,0h2.7v2.7h-2.7zM372,8h2.7v2.7h-2.7zM372,12h2.7v2.7h-2.7zM372,16h2.7v2.7h-2.7zM376,8h2.7v2.7h-2.7zM376,12h2.7v2.7h-2.7zM376,16h2.7v2.7h-2.7zM384,8h2.7v2.7h-2.7zM372,36h2.7v2.7h-2.7zM372,40h2.7v2.7h-2.7zM384,36h2.7v2.7h-2.7zM388,36h2.7v2.7h-2.7zM388,40h2.7v2.7h-2.7zM372,48h2.7v2.7h-2.7zM388,48h2.7v2.7h-2.7zM388,96h2.7v2.7h-2.7zM388,100h2.7v2.7h-2.7zM376,112h2.7v2.7h-2.7zM384,108h2.7v2.7h-2.7zM384,112h2.7v2.7h-2.7zM388,108h2.7v2.7h-2.7zM388,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:15" d="M396,36h2.7v2.7h-2.7zM396,40h2.7v2.7h-2.7zM400,36h2.7v2.7h-2.7zM400,40h2.7v2.7h-2.7zM408,36h2.7v2.7h-2.7zM408,40h2.7v2.7h-2.7zM412,40h2.7v2.7h-2.7zM396,48h2.7v2.7h-2.7zM396,52h2.7v2.7h-2.7zM400,48h2.7v2.7h-2.7zM400,52h2.7v2.7h-2.7zM400,56h2.7v2.7h-2.7zM400,60h2.7v2.7h-2.7zM408,48h2.7v2.7h-2.7zM408,52h2.7v2.7h-2.7zM408,56h2.7v2.7h-2.7zM408,60h2.7v2.7h-2.7zM412,48h2.7v2.7h-2.7zM412,52h2.7v2.7h-2.7zM412,56h2.7v2.7h-2.7zM412,60h2.7v2.7h-2.7zM400,80h2.7v2.7h-2.7zM408,68h2.7v2.7h-2.7zM408,76h2.7v2.7h-2.7zM408,80h2.7v2.7h-2.7zM412,68h2.7v2.7h-2.7zM412,72h2.7v2.7h-2.7zM412,76h2.7v2.7h-2.7zM412,80h2.7v2.7h-2.7zM396,92h2.7v2.7h-2.7zM396,96h2.7v2.7h-2.7zM396,100h2.7v2.7h-2.7zM400,88h2.7v2.7h-2.7zM400,92h2.7v2.7h-2.7zM400,96h2.7v2.7h-2.7zM400,100h2.7v2.7h-2.7zM408,88h2.7v2.7h-2.7zM408,92h2.7v2.7h-2.7zM408,96h2.7v2.7h-2.7zM408,100h2.7v2.7h-2.7zM412,88h2.7v2.7h-2.7zM412,92h2.7v2.7h-2.7zM412,96h2.7v2.7h-2.7zM412,100h2.7v2.7h-2.7zM396,108h2.7v2.7h-2.7zM396,112h2.7v2.7h-2.7zM400,108h2.7v2.7h-2.7zM400,112h2.7v2.7h-2.7zM408,108h2.7v2.7h-2.7zM408,112h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:16" d="M444,36h2.7v2.7h-2.7zM444,40h2.7v2.7h-2.7zM420,52h2.7v2.7h-2.7zM420,56h2.7v2.7h-2.7zM420,60h2.7v2.7h-2.7zM424,56h2.7v2.7h-2.7zM424,60h2.7v2.7h-2.7zM432,56h2.7v2.7h-2.7zM432,60h2.7v2.7h-2.7zM436,48h2.7v2.7h-2.7zM436,52h2.7v2.7h-2.7zM436,56h2.7v2.7h-2.7zM436,60h2.7v2.7h-2.7zM444,48h2.7v2.7h-2.7zM444,52h2.7v2.7h-2.7zM444,56h2.7v2.7h-2.7zM444,60h2.7v2.7h-2.7zM420,68h2.7v2.7h-2.7zM420,72h2.7v2.7h-2.7zM420,76h2.7v2.7h-2.7zM420,80h2.7v2.7h-2.7zM424,68h2.7v2.7h-2.7zM424,72h2.7v2.7h-2.7zM424,76h2.7v2.7h-2.7zM424,80h2.7v2.7h-2.7zM432,68h2.7v2.7h-2.7zM432,72h2.7v2.7h-2.7zM432,76h2.7v2.7h-2.7zM432,80h2.7v2.7h-2.7zM436,68h2.7v2.7h-2.7zM436,72h2.7v2.7h-2.7zM436,76h2.7v2.7h-2.7zM436,80h2.7v2.7h-2.7zM444,68h2.7v2.7h-2.7zM444,72h2.7v2.7h-2.7zM444,76h2.7v2.7h-2.7zM444,80h2.7v2.7h-2.7zM420,88h2.7v2.7h-2.7zM420,92h2.7v2.7h-2.7zM424,88h2.7v2.7h-2.7zM432,88h2.7v2.7h-2.7zM432,92h2.7v2.7h-2.7zM436,88h2.7v2.7h-2.7zM436,92h2.7v2.7h-2.7zM436,96h2.7v2.7h-2.7zM444,88h2.7v2.7h-2.7zM444,92h2.7v2.7h-2.7zM444,96h2.7v2.7h-2.7zM444,100h2.7v2.7h-2.7zM444,108h2.7v2.7h-2.7z" fill="currentColor"/>
+  <path class="bm-s" style="--d:17" d="M448,36h2.7v2.7h-2.7zM448,40h2.7v2.7h-2.7zM456,36h2.7v2.7h-2.7zM456,40h2.7v2.7h-2.7zM460,36h2.7v2.7h-2.7zM460,40h2.7v2.7h-2.7zM468,36h2.7v2.7h-2.7zM468,40h2.7v2.7h-2.7zM448,48h2.7v2.7h-2.7zM448,52h2.7v2.7h-2.7zM448,56h2.7v2.7h-2.7zM448,60h2.7v2.7h-2.7zM456,48h2.7v2.7h-2.7zM456,52h2.7v2.7h-2.7zM456,56h2.7v2.7h-2.7zM460,48h2.7v2.7h-2.7zM448,80h2.7v2.7h-2.7zM448,88h2.7v2.7h-2.7zM448,92h2.7v2.7h-2.7zM448,96h2.7v2.7h-2.7zM448,100h2.7v2.7h-2.7zM456,88h2.7v2.7h-2.7zM456,92h2.7v2.7h-2.7zM456,96h2.7v2.7h-2.7zM456,100h2.7v2.7h-2.7zM460,96h2.7v2.7h-2.7zM460,100h2.7v2.7h-2.7zM468,100h2.7v2.7h-2.7zM448,108h2.7v2.7h-2.7zM448,112h2.7v2.7h-2.7zM456,108h2.7v2.7h-2.7zM456,112h2.7v2.7h-2.7zM460,108h2.7v2.7h-2.7zM460,112h2.7v2.7h-2.7zM468,108h2.7v2.7h-2.7zM468,112h2.7v2.7h-2.7zM472,112h2.7v2.7h-2.7z" fill="currentColor"/>
+</svg>
+
         <p class="hero-sub">
-          Single-binary Rust CLI for video, GIFs, 9 ASCII scenes, Braille text effects, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.
+          Single-binary Rust terminal tool for video, GIFs, 9 ASCII scenes, animated Braille text, digital clock, live MPRIS2 karaoke lyrics, and FFT audio.
         </p>
 
         <div class="hero-actions">
@@ -839,7 +918,7 @@
         </div>
 
         <div class="stage-shell">
-          <div id="mode-seg" class="seg-bar" role="tablist" aria-label="Interactive terminal demo">
+          <div id="mode-seg" class="seg-bar" role="tablist" aria-label="Real tty-fx recordings">
             <span class="seg-indicator" aria-hidden="true"></span>
             <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-mode="clock">Clock</button>
             <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="echotype">Lyrics</button>
@@ -853,20 +932,11 @@
             <div class="term-head">
               <div class="term-dots" aria-hidden="true"><span></span><span></span><span></span></div>
               <span id="term-title" class="term-title">tty-fx clock</span>
-              <div class="theme-dots" role="radiogroup" aria-label="Live preview theme">
-                <button type="button" class="theme-dot is-active" data-theme="mono" aria-checked="true" role="radio" title="native monochrome"><i style="background:#f5f5f7"></i></button>
-                <button type="button" class="theme-dot" data-theme="amber" aria-checked="false" role="radio" title="amber"><i style="background:#fbbf24"></i></button>
-                <button type="button" class="theme-dot" data-theme="fire" aria-checked="false" role="radio" title="fire"><i style="background:#ff8c00"></i></button>
-                <button type="button" class="theme-dot" data-theme="catppuccin" aria-checked="false" role="radio" title="catppuccin"><i style="background:#cba6f7"></i></button>
-                <button type="button" class="theme-dot" data-theme="nord" aria-checked="false" role="radio" title="nord"><i style="background:#88c0d0"></i></button>
-                <button type="button" class="theme-dot" data-theme="phosphor" aria-checked="false" role="radio" title="phosphor"><i style="background:#33ff66"></i></button>
-                <button type="button" class="theme-dot" data-theme="ocean" aria-checked="false" role="radio" title="ocean"><i style="background:#4dd0e1"></i></button>
-                <button type="button" class="theme-dot" data-theme="gruvbox" aria-checked="false" role="radio" title="gruvbox"><i style="background:#fabd2f"></i></button>
-              </div>
+              <span class="term-ramp" aria-hidden="true">⠁⠃⠇⠏⠟⠿⣿</span>
             </div>
 
-            <div class="stage-canvas-wrap">
-              <canvas id="stage-canvas" class="stage-canvas" aria-label="Live interactive tty-fx terminal preview"></canvas>
+            <div class="stage-media">
+              <video id="stage-video" class="stage-video" src="demos/clock.mp4" poster="demos/clock.webp" width="1440" height="620" autoplay loop muted playsinline></video>
             </div>
 
             <div class="stage-bar">
@@ -876,7 +946,6 @@
               </button>
               <div class="stage-hints">
                 <span class="kbd-tip"><kbd>1</kbd><kbd>6</kbd> mode</span>
-                <span class="kbd-tip"><kbd>t</kbd> theme</span>
                 <span class="kbd-tip"><kbd>Space</kbd> pause</span>
                 <span id="stage-status">copy</span>
               </div>
@@ -884,215 +953,231 @@
           </div>
         </div>
       </section>
+    </div>
+  </div>
 
-      <section id="modes" class="sec">
-        <div class="sec-head reveal">
-          <h2>Six modes, one binary</h2>
-          <p>Inherits your native terminal palette by default (truecolor, 256-color, 16-color, or NO_COLOR). Zero runtime frameworks.</p>
-        </div>
+  <main class="wrap">
+    <section id="modes" class="sec">
+      <div class="braille-rule" aria-hidden="true"><span>⠀⠁⠃⠇⠏⠟⠿⣿</span></div>
+      <div class="sec-head reveal">
+        <h2>Six modes, one binary</h2>
+        <p>Every recording below is captured directly from <code>tty-fx</code>. Inherits your native terminal palette by default (truecolor, 256-color, 16-color, or NO_COLOR).</p>
+      </div>
 
-        <div class="bento">
-          <article class="rim-card tile span-7 reveal">
-            <div>
-              <h3>Synced karaoke lyrics</h3>
-              <p>Talks directly to active Linux players over session D-Bus (MPRIS2) and pulls synced lyrics from <code>lrclib.net</code> without <code>playerctl</code> or <code>curl</code>. Also reads offline <code>.lrc</code> and Enhanced LRC files.</p>
-            </div>
-            <canvas class="mini-screen" data-mini="echotype" aria-label="Braille karaoke lyrics preview"></canvas>
-            <div class="tile-foot">
-              <button type="button" class="cmd-inline" data-copy="tty-fx echotype --player spotify -t nord">
-                <span class="prompt" aria-hidden="true">$</span>
-                <span class="t">tty-fx echotype --player spotify -t nord</span>
-              </button>
-              <span class="tile-tag">echotype</span>
-            </div>
-          </article>
+      <div class="bento">
+        <article class="rim-card tile span-7 reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⣿</span>Synced karaoke lyrics</h3>
+            <p>Talks directly to active Linux players over session D-Bus (MPRIS2) and fetches synced lyrics from <code>lrclib.net</code> without <code>playerctl</code> or <code>curl</code>. Also plays local <code>.lrc</code> and Enhanced LRC files offline.</p>
+          </div>
+          <div class="demo-frame">
+            <video class="lazy-video" data-src="demos/echotype.mp4" poster="demos/echotype.webp" width="1440" height="620" loop muted playsinline preload="none"></video>
+          </div>
+          <div class="tile-foot">
+            <button type="button" class="cmd-inline" data-copy="tty-fx echotype">
+              <span class="prompt" aria-hidden="true">$</span>
+              <span class="t">tty-fx echotype</span>
+            </button>
+            <span class="tile-tag">echotype</span>
+          </div>
+        </article>
 
-          <article class="rim-card tile span-5 reveal">
-            <div>
-              <h3>Audio spectrum visualizer</h3>
-              <p>2048-sample radix-2 FFT at 60 FPS via native PipeWire (<code>pw-record</code>) or PulseAudio (<code>parec</code> + <code>pactl</code>). Aliases <code>cava</code> and <code>viz</code>.</p>
-            </div>
-            <canvas class="mini-screen" data-mini="audio" aria-label="Braille FFT audio spectrum preview"></canvas>
+        <article class="rim-card tile span-5 reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⣶</span>Audio spectrum</h3>
+            <p>2048-sample radix-2 FFT at 60 FPS via native PipeWire (<code>pw-record</code>) or PulseAudio (<code>parec</code> + <code>pactl</code>). Aliases <code>cava</code> and <code>viz</code>.</p>
+          </div>
+          <div class="demo-frame">
+            <video class="lazy-video" data-src="demos/audio.mp4" poster="demos/audio.webp" width="1440" height="620" loop muted playsinline preload="none"></video>
+          </div>
+          <div class="chip-row">
+            <span class="chip">dots</span>
+            <span class="chip">thin</span>
+            <span class="chip">mirror</span>
+            <span class="chip">blocks</span>
+          </div>
+          <div class="tile-foot">
+            <button type="button" class="cmd-inline" data-copy="tty-fx audio">
+              <span class="prompt" aria-hidden="true">$</span>
+              <span class="t">tty-fx audio</span>
+            </button>
+            <span class="tile-tag">audio</span>
+          </div>
+        </article>
+
+        <article class="rim-card tile span-5 reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠿</span>Digital clock</h3>
+            <p>Large TrueType Braille digits with fixed-width slots so seconds never shift the layout, plus a date line underneath. Pass <code>--clean</code> for time only.</p>
+          </div>
+          <div class="demo-frame">
+            <video class="lazy-video" data-src="demos/clock.mp4" poster="demos/clock.webp" width="1440" height="620" loop muted playsinline preload="none"></video>
+          </div>
+          <div class="tile-foot">
+            <button type="button" class="cmd-inline" data-copy="tty-fx clock --clean">
+              <span class="prompt" aria-hidden="true">$</span>
+              <span class="t">tty-fx clock --clean</span>
+            </button>
+            <span class="tile-tag">clock</span>
+          </div>
+        </article>
+
+        <article class="rim-card tile span-7 reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠟</span>Animated text effects</h3>
+            <p>Nine looping effects inspired by TerminalTextEffects. Short 1 to 3 line text renders automatically in large TrueType Braille; piped multi-line ASCII art stays verbatim.</p>
             <div class="chip-row">
-              <span class="chip">dots</span>
-              <span class="chip">thin</span>
-              <span class="chip">mirror</span>
-              <span class="chip">blocks</span>
-            </div>
-            <div class="tile-foot">
-              <button type="button" class="cmd-inline" data-copy="tty-fx cava -t ocean">
-                <span class="prompt" aria-hidden="true">$</span>
-                <span class="t">tty-fx cava -t ocean</span>
-              </button>
-              <span class="tile-tag">audio</span>
-            </div>
-          </article>
-
-          <article class="rim-card tile span-5 reveal">
-            <div>
-              <h3>Digital clock</h3>
-              <p>Large TrueType Braille digits with fixed-width slots so seconds never shift the layout, plus a date line underneath. Pass <code>--clean</code> for time only.</p>
-            </div>
-            <canvas class="mini-screen" data-mini="clock" aria-label="Braille digital clock preview"></canvas>
-            <div class="tile-foot">
-              <button type="button" class="cmd-inline" data-copy="tty-fx clock --clean">
-                <span class="prompt" aria-hidden="true">$</span>
-                <span class="t">tty-fx clock --clean</span>
-              </button>
-              <span class="tile-tag">clock</span>
-            </div>
-          </article>
-
-          <article class="rim-card tile span-7 reveal">
-            <div>
-              <h3>Animated text effects</h3>
-              <p>Nine looping effects inspired by TerminalTextEffects. Short 1 to 3 line text renders automatically in large TrueType Braille; piped multi-line ASCII art stays verbatim.</p>
-              <div class="chip-row">
-                <span class="chip">decrypt</span>
-                <span class="chip">beams</span>
-                <span class="chip">rain</span>
-                <span class="chip">matrix</span>
-                <span class="chip">scatter</span>
-                <span class="chip">slide</span>
-                <span class="chip">waves</span>
-                <span class="chip">burn</span>
-                <span class="chip">type</span>
-              </div>
-            </div>
-            <canvas class="mini-screen" data-mini="text" aria-label="Animated Braille text preview"></canvas>
-            <div class="tile-foot">
-              <button type="button" class="cmd-inline" data-copy='tty-fx text beams "tty-fx" -t catppuccin'>
-                <span class="prompt" aria-hidden="true">$</span>
-                <span class="t">tty-fx text beams "tty-fx" -t catppuccin</span>
-              </button>
-              <span class="tile-tag">text</span>
-            </div>
-          </article>
-
-          <article class="rim-card tile span-6 reveal">
-            <div>
-              <h3>Procedural scenes</h3>
-              <p>Nine self-contained mathematical animations with zero external dependencies. Switch scenes live with <code>1</code>..<code>9</code> or arrow keys.</p>
-              <div class="chip-row">
-                <span class="chip">fire</span>
-                <span class="chip">plasma</span>
-                <span class="chip">waves</span>
-                <span class="chip">rain</span>
-                <span class="chip">snow</span>
-                <span class="chip">matrix</span>
-                <span class="chip">stars</span>
-                <span class="chip">donut</span>
-                <span class="chip">cube</span>
-              </div>
-            </div>
-            <canvas class="mini-screen" data-mini="donut" aria-label="3D rotating ASCII donut preview"></canvas>
-            <div class="tile-foot">
-              <button type="button" class="cmd-inline" data-copy='tty-fx plasma -g "#ff2200,#ffee00"'>
-                <span class="prompt" aria-hidden="true">$</span>
-                <span class="t">tty-fx plasma -g "#ff2200,#ffee00"</span>
-              </button>
-              <span class="tile-tag">scenes</span>
-            </div>
-          </article>
-
-          <article class="rim-card tile span-6 reveal">
-            <div>
-              <h3>Video, GIFs, and images</h3>
-              <p>Play local files or direct HTTP/HTTPS URLs. Images (<code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>) and GIFs decode natively in Rust; video formats (<code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code>) stream through system <code>ffmpeg</code>.</p>
-              <div class="chip-row">
-                <span class="chip">-m ascii</span>
-                <span class="chip">-m dense</span>
-                <span class="chip">-m blocks</span>
-                <span class="chip">-m braille</span>
-                <span class="chip">--fill</span>
-                <span class="chip">--mono</span>
-                <span class="chip">--chars</span>
-              </div>
-            </div>
-            <canvas class="mini-screen" data-mini="fire" aria-label="DOOM fire procedural scene preview"></canvas>
-            <div class="tile-foot">
-              <button type="button" class="cmd-inline" data-copy="tty-fx clip.mp4 -m blocks --fill">
-                <span class="prompt" aria-hidden="true">$</span>
-                <span class="t">tty-fx clip.mp4 -m blocks --fill</span>
-              </button>
-              <span class="tile-tag">media</span>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section id="install" class="sec">
-        <div class="two-col">
-          <div class="rim-card tile reveal">
-            <div>
-              <h3>Install &amp; themes</h3>
-              <p style="margin-bottom:16px">Single stripped Rust binary. Run <code>tty-fx --init-config</code> for <code>~/.config/tty-fx/config.toml</code>.</p>
-
-              <div id="inst-seg" class="seg-bar" role="tablist" aria-label="Install method">
-                <span class="seg-indicator" aria-hidden="true"></span>
-                <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-inst="cargo">Cargo</button>
-                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-inst="arch">Arch</button>
-                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-inst="source">Source</button>
-              </div>
-
-              <button type="button" id="inst-cmd-btn" class="cmd-block" data-copy="cargo install tty-fx">
-                <span class="t"><span class="prompt" aria-hidden="true">$</span><span id="inst-cmd">cargo install tty-fx</span></span>
-                <span id="inst-st" class="st">copy</span>
-              </button>
-
-              <p class="install-note">
-                Prebuilt Linux <code>x86_64</code> tarballs are on <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
-              </p>
-
-              <div class="theme-grid" aria-label="Built-in themes">
-                <button type="button" class="theme-pill" data-copy="-t gruvbox"><span class="swatch" aria-hidden="true"><i style="background:#cc241d"></i><i style="background:#d79921"></i><i style="background:#fbf1c7"></i></span>gruvbox</button>
-                <button type="button" class="theme-pill" data-copy="-t catppuccin"><span class="swatch" aria-hidden="true"><i style="background:#89b4fa"></i><i style="background:#cba6f7"></i><i style="background:#f5c2e7"></i></span>catppuccin</button>
-                <button type="button" class="theme-pill" data-copy="-t nord"><span class="swatch" aria-hidden="true"><i style="background:#5e81ac"></i><i style="background:#88c0d0"></i><i style="background:#eceff4"></i></span>nord</button>
-                <button type="button" class="theme-pill" data-copy="-t amber"><span class="swatch" aria-hidden="true"><i style="background:#d97706"></i><i style="background:#fbbf24"></i><i style="background:#fef3c7"></i></span>amber</button>
-                <button type="button" class="theme-pill" data-copy="-t phosphor"><span class="swatch" aria-hidden="true"><i style="background:#005c1a"></i><i style="background:#00b336"></i><i style="background:#33ff66"></i></span>phosphor</button>
-                <button type="button" class="theme-pill" data-copy="-t fire"><span class="swatch" aria-hidden="true"><i style="background:#d93800"></i><i style="background:#ff8c00"></i><i style="background:#ffdd55"></i></span>fire</button>
-                <button type="button" class="theme-pill" data-copy="-t ocean"><span class="swatch" aria-hidden="true"><i style="background:#0a3d62"></i><i style="background:#1e88e5"></i><i style="background:#4dd0e1"></i></span>ocean</button>
-              </div>
+              <span class="chip">decrypt</span>
+              <span class="chip">beams</span>
+              <span class="chip">rain</span>
+              <span class="chip">matrix</span>
+              <span class="chip">scatter</span>
+              <span class="chip">slide</span>
+              <span class="chip">waves</span>
+              <span class="chip">burn</span>
+              <span class="chip">type</span>
             </div>
           </div>
+          <div class="demo-frame">
+            <video class="lazy-video" data-src="demos/text.mp4" poster="demos/text.webp" width="1440" height="620" loop muted playsinline preload="none"></video>
+          </div>
+          <div class="tile-foot">
+            <button type="button" class="cmd-inline" data-copy='tty-fx text waves "tty-fx"'>
+              <span class="prompt" aria-hidden="true">$</span>
+              <span class="t">tty-fx text waves "tty-fx"</span>
+            </button>
+            <span class="tile-tag">text</span>
+          </div>
+        </article>
 
-          <div class="rim-card tile reveal">
-            <div>
-              <h3>Controls</h3>
-              <div class="kbd-list">
-                <div class="kbd-row">
-                  <span class="kbd-label">Quit / pause / color</span>
-                  <span class="kbd-keys"><kbd>q</kbd><kbd>Space</kbd><kbd>c</kbd></span>
-                </div>
-                <div class="kbd-row">
-                  <span class="kbd-label">Switch scene or effect</span>
-                  <span class="kbd-keys"><kbd>Left</kbd><kbd>Right</kbd><kbd>1</kbd><kbd>9</kbd></span>
-                </div>
-                <div class="kbd-row">
-                  <span class="kbd-label">Charset / invert</span>
-                  <span class="kbd-keys"><kbd>m</kbd><kbd>i</kbd></span>
-                </div>
-                <div class="kbd-row">
-                  <span class="kbd-label">Lyrics timing / seek</span>
-                  <span class="kbd-keys"><kbd>+</kbd><kbd>-</kbd><kbd>Left</kbd><kbd>Right</kbd></span>
-                </div>
-                <div class="kbd-row">
-                  <span class="kbd-label">Clock toggles</span>
-                  <span class="kbd-keys"><kbd>s</kbd><kbd>d</kbd><kbd>f</kbd><kbd>b</kbd></span>
-                </div>
-                <div class="kbd-row">
-                  <span class="kbd-label">Audio style / gain</span>
-                  <span class="kbd-keys"><kbd>m</kbd><kbd>Up</kbd><kbd>Down</kbd></span>
-                </div>
-              </div>
+        <article class="rim-card tile span-6 reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠏</span>Procedural scenes</h3>
+            <p>Nine built-in mathematical animations with zero external dependencies. Switch live with <code>1</code>..<code>9</code> or arrow keys.</p>
+            <div class="chip-row">
+              <span class="chip">fire</span>
+              <span class="chip">plasma</span>
+              <span class="chip">waves</span>
+              <span class="chip">rain</span>
+              <span class="chip">snow</span>
+              <span class="chip">matrix</span>
+              <span class="chip">stars</span>
+              <span class="chip">donut</span>
+              <span class="chip">cube</span>
             </div>
+          </div>
+          <div class="demo-frame">
+            <video class="lazy-video" data-src="demos/donut.mp4" poster="demos/donut.webp" width="1440" height="620" loop muted playsinline preload="none"></video>
+          </div>
+          <div class="tile-foot">
+            <button type="button" class="cmd-inline" data-copy="tty-fx donut">
+              <span class="prompt" aria-hidden="true">$</span>
+              <span class="t">tty-fx donut</span>
+            </button>
+            <span class="tile-tag">scenes</span>
+          </div>
+        </article>
+
+        <article class="rim-card tile span-6 reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠇</span>Video, GIFs, and images</h3>
+            <p>Play local files or direct HTTP/HTTPS URLs. Images (<code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>) and GIFs decode natively in Rust; video formats (<code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code>) stream through system <code>ffmpeg</code>.</p>
+            <div class="chip-row">
+              <span class="chip">-m ascii</span>
+              <span class="chip">-m dense</span>
+              <span class="chip">-m blocks</span>
+              <span class="chip">-m braille</span>
+              <span class="chip">--fill</span>
+              <span class="chip">--mono</span>
+              <span class="chip">--chars</span>
+            </div>
+          </div>
+          <div class="demo-frame">
+            <video class="lazy-video" data-src="demos/fire.mp4" poster="demos/fire.webp" width="1440" height="620" loop muted playsinline preload="none"></video>
+          </div>
+          <div class="tile-foot">
+            <button type="button" class="cmd-inline" data-copy="tty-fx clip.mp4 -m blocks --fill">
+              <span class="prompt" aria-hidden="true">$</span>
+              <span class="t">tty-fx clip.mp4 -m blocks --fill</span>
+            </button>
+            <span class="tile-tag">media</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="install" class="sec">
+      <div class="braille-rule" aria-hidden="true"><span>⣿⠿⠟⠏⠇⠃⠁⠀</span></div>
+      <div class="two-col">
+        <div class="rim-card tile reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠃</span>Install &amp; themes</h3>
+            <p style="margin-bottom:16px">Single stripped Rust binary. Run <code>tty-fx --init-config</code> for <code>~/.config/tty-fx/config.toml</code>.</p>
+
+            <div id="inst-seg" class="seg-bar" role="tablist" aria-label="Install method">
+              <span class="seg-indicator" aria-hidden="true"></span>
+              <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-inst="cargo">Cargo</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-inst="arch">Arch</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-inst="source">Source</button>
+            </div>
+
+            <button type="button" id="inst-cmd-btn" class="cmd-block" data-copy="cargo install tty-fx">
+              <span class="t"><span class="prompt" aria-hidden="true">$</span><span id="inst-cmd">cargo install tty-fx</span></span>
+              <span id="inst-st" class="st">copy</span>
+            </button>
+
             <p class="install-note">
-              MPRIS2 sync and PipeWire/PulseAudio capture are Linux-only. Video requires <code>ffmpeg</code>. Braille modes need Unicode Braille glyphs in your terminal font.
+              Prebuilt Linux <code>x86_64</code> tarballs are on <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
             </p>
+
+            <div class="theme-grid" aria-label="Built-in themes">
+              <button type="button" class="theme-pill" data-copy="-t gruvbox"><span class="swatch" aria-hidden="true"><i style="background:#cc241d"></i><i style="background:#d79921"></i><i style="background:#fbf1c7"></i></span>gruvbox</button>
+              <button type="button" class="theme-pill" data-copy="-t catppuccin"><span class="swatch" aria-hidden="true"><i style="background:#89b4fa"></i><i style="background:#cba6f7"></i><i style="background:#f5c2e7"></i></span>catppuccin</button>
+              <button type="button" class="theme-pill" data-copy="-t nord"><span class="swatch" aria-hidden="true"><i style="background:#5e81ac"></i><i style="background:#88c0d0"></i><i style="background:#eceff4"></i></span>nord</button>
+              <button type="button" class="theme-pill" data-copy="-t amber"><span class="swatch" aria-hidden="true"><i style="background:#d97706"></i><i style="background:#fbbf24"></i><i style="background:#fef3c7"></i></span>amber</button>
+              <button type="button" class="theme-pill" data-copy="-t phosphor"><span class="swatch" aria-hidden="true"><i style="background:#005c1a"></i><i style="background:#00b336"></i><i style="background:#33ff66"></i></span>phosphor</button>
+              <button type="button" class="theme-pill" data-copy="-t fire"><span class="swatch" aria-hidden="true"><i style="background:#d93800"></i><i style="background:#ff8c00"></i><i style="background:#ffdd55"></i></span>fire</button>
+              <button type="button" class="theme-pill" data-copy="-t ocean"><span class="swatch" aria-hidden="true"><i style="background:#0a3d62"></i><i style="background:#1e88e5"></i><i style="background:#4dd0e1"></i></span>ocean</button>
+            </div>
           </div>
         </div>
-      </section>
-    </main>
+
+        <div class="rim-card tile reveal">
+          <div>
+            <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠁</span>Controls</h3>
+            <div class="kbd-list">
+              <div class="kbd-row">
+                <span class="kbd-label">Quit / pause / color</span>
+                <span class="kbd-keys"><kbd>q</kbd><kbd>Space</kbd><kbd>c</kbd></span>
+              </div>
+              <div class="kbd-row">
+                <span class="kbd-label">Switch scene or effect</span>
+                <span class="kbd-keys"><kbd>Left</kbd><kbd>Right</kbd><kbd>1</kbd><kbd>9</kbd></span>
+              </div>
+              <div class="kbd-row">
+                <span class="kbd-label">Charset / invert</span>
+                <span class="kbd-keys"><kbd>m</kbd><kbd>i</kbd></span>
+              </div>
+              <div class="kbd-row">
+                <span class="kbd-label">Lyrics timing / seek</span>
+                <span class="kbd-keys"><kbd>+</kbd><kbd>-</kbd><kbd>Left</kbd><kbd>Right</kbd></span>
+              </div>
+              <div class="kbd-row">
+                <span class="kbd-label">Clock toggles</span>
+                <span class="kbd-keys"><kbd>s</kbd><kbd>d</kbd><kbd>f</kbd><kbd>b</kbd></span>
+              </div>
+              <div class="kbd-row">
+                <span class="kbd-label">Audio style / gain</span>
+                <span class="kbd-keys"><kbd>m</kbd><kbd>Up</kbd><kbd>Down</kbd></span>
+              </div>
+            </div>
+          </div>
+          <p class="install-note">
+            MPRIS2 sync and PipeWire/PulseAudio capture are Linux-only. Video requires <code>ffmpeg</code>. Braille modes need Unicode Braille glyphs in your terminal font.
+          </p>
+        </div>
+      </div>
+    </section>
 
     <footer>
       <span>tty-fx v0.1.0, MIT License</span>
@@ -1102,371 +1187,28 @@
         <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">Releases</a>
       </div>
     </footer>
-  </div>
+  </main>
 
   <script>
     (() => {
       document.documentElement.classList.add("js-ready");
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // Exact RGB stops from src/palette.rs
-      const PALETTES = {
-        mono: [[72, 72, 78], [140, 140, 148], [206, 206, 212], [245, 245, 247]],
-        amber: [[60, 26, 0], [160, 78, 0], [230, 140, 14], [251, 191, 36], [254, 243, 199]],
-        fire: [[48, 4, 0], [160, 24, 0], [230, 72, 0], [255, 148, 0], [255, 224, 96], [255, 255, 255]],
-        catppuccin: [[54, 56, 82], [137, 180, 250], [203, 166, 247], [245, 194, 231], [235, 240, 252]],
-        nord: [[64, 74, 92], [94, 129, 172], [129, 161, 193], [136, 192, 208], [236, 239, 244]],
-        phosphor: [[8, 44, 14], [0, 118, 36], [0, 196, 60], [64, 255, 118], [210, 255, 226]],
-        ocean: [[12, 34, 62], [18, 86, 138], [30, 144, 232], [77, 208, 225], [224, 247, 250]],
-        gruvbox: [[64, 60, 56], [204, 36, 29], [215, 153, 33], [250, 189, 47], [251, 241, 199]]
-      };
-      const THEME_ORDER = Object.keys(PALETTES);
-
-      function sample(theme, t) {
-        const stops = PALETTES[theme] || PALETTES.mono;
-        const c = Math.max(0, Math.min(1, t));
-        const s = c * (stops.length - 1);
-        const i = Math.min(Math.floor(s), stops.length - 2);
-        const f = s - i;
-        const a = stops[i];
-        const b = stops[i + 1];
-        return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
-      }
-
-      // 5x7 crisp dot-matrix glyph map for authentic Braille-dot rendering
-      const GLYPHS = {
-        "0": [0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E],
-        "1": [0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E],
-        "2": [0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F],
-        "3": [0x0E, 0x11, 0x01, 0x06, 0x01, 0x11, 0x0E],
-        "4": [0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02],
-        "5": [0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E],
-        "6": [0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E],
-        "7": [0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
-        "8": [0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E],
-        "9": [0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C],
-        ":": [0x00, 0x04, 0x04, 0x00, 0x04, 0x04, 0x00],
-        "-": [0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00],
-        " ": [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
-        "A": [0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11],
-        "B": [0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E],
-        "C": [0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E],
-        "D": [0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C],
-        "E": [0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F],
-        "F": [0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10],
-        "G": [0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F],
-        "H": [0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11],
-        "I": [0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E],
-        "K": [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11],
-        "L": [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F],
-        "M": [0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11],
-        "N": [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11],
-        "O": [0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
-        "P": [0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10],
-        "R": [0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11],
-        "S": [0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E],
-        "T": [0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
-        "U": [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
-        "V": [0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04],
-        "W": [0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11],
-        "X": [0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11],
-        "Y": [0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04],
-        "Z": [0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F]
-      };
-
-      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      const LYRIC_LINES = [
-        ["MIDNIGHT", "TERMINAL"],
-        ["LYRICS SYNCED", "IN BRAILLE"],
-        ["LIVE OVER", "MPRIS DBUS"]
-      ];
-
-      function drawDotString(ctx, text, cx, cy, dotPitch, dotRadius, colorFn, offsetFn) {
-        const up = text.toUpperCase();
-        const colsPerChar = 6;
-        const totalCols = up.length * colsPerChar - 1;
-        const startX = cx - (totalCols * dotPitch) / 2;
-        const startY = cy - (7 * dotPitch) / 2;
-        let idx = 0;
-        for (let ci = 0; ci < up.length; ci++) {
-          const ch = up[ci];
-          const bmp = GLYPHS[ch] || GLYPHS[" "];
-          const charFrac = up.length > 1 ? ci / (up.length - 1) : 0.5;
-          for (let r = 0; r < 7; r++) {
-            for (let c = 0; c < 5; c++) {
-              if ((bmp[r] >> (4 - c)) & 1) {
-                const gx = ci * colsPerChar + c;
-                const xNorm = gx / Math.max(1, totalCols - 1);
-                const off = offsetFn ? offsetFn(gx, r, ci) : [0, 0];
-                ctx.fillStyle = colorFn(xNorm, r / 6, charFrac, ch, idx);
-                ctx.beginPath();
-                ctx.arc(
-                  startX + gx * dotPitch + off[0],
-                  startY + r * dotPitch + off[1],
-                  dotRadius,
-                  0,
-                  Math.PI * 2
-                );
-                ctx.fill();
-                idx++;
-              }
-            }
-          }
+      // Subtle Braille wave sweep on the real tty-fx wordmark (click to replay)
+      const wmEl = document.getElementById("braille-wordmark");
+      if (wmEl && !reducedMotion) {
+        function replaySweep() {
+          wmEl.classList.remove("is-sweeping");
+          void wmEl.getBoundingClientRect();
+          wmEl.classList.add("is-sweeping");
         }
+        replaySweep();
+        wmEl.addEventListener("click", replaySweep);
       }
 
-      // PSX DOOM fire state per canvas
-      function createFireState(w, h) {
-        const heat = new Uint8Array(w * h);
-        for (let x = 0; x < w; x++) heat[(h - 1) * w + x] = 255;
-        return { w, h, heat };
-      }
-
-      function stepFire(st) {
-        const { w, h, heat } = st;
-        const coolMax = Math.max(4, Math.min(20, Math.floor(260 / Math.max(8, h))));
-        for (let y = 1; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            const src = heat[y * w + x];
-            const decay = Math.floor(Math.random() * (coolMax + 1));
-            const drift = Math.floor(Math.random() * 3) - 1;
-            const nx = Math.max(0, Math.min(w - 1, x + drift));
-            heat[(y - 1) * w + nx] = src > decay ? src - decay : 0;
-          }
-        }
-        for (let x = 0; x < w; x++) {
-          heat[(h - 1) * w + x] = 215 + Math.floor(Math.random() * 41);
-        }
-      }
-
-      function renderScene(ctx, W, H, mode, theme, t, state) {
-        ctx.fillStyle = "#08080a";
-        ctx.fillRect(0, 0, W, H);
-        const monoFont = `${Math.max(10, Math.round(W * 0.0145))}px "Geist Mono", "JetBrains Mono", monospace`;
-
-        if (mode === "clock") {
-          const now = new Date();
-          const hh = String(now.getHours()).padStart(2, "0");
-          const mm = String(now.getMinutes()).padStart(2, "0");
-          const ss = String(now.getSeconds()).padStart(2, "0");
-          const blink = Math.floor(t * 2) % 2 === 0;
-          const timeStr = `${hh}:${mm}:${ss}`;
-          const pitch = Math.min(W / 54, H / 13.5);
-          const rad = Math.max(1.25, pitch * 0.36);
-          drawDotString(
-            ctx,
-            timeStr,
-            W * 0.5,
-            H * 0.46,
-            pitch,
-            rad,
-            (xNorm, _y, _cf, ch) => {
-              if (ch === ":" && !blink) return "rgba(255,255,255,0.18)";
-              return sample(theme, 0.35 + xNorm * 0.65);
-            }
-          );
-          const dateStr = `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
-          ctx.font = monoFont;
-          ctx.textAlign = "center";
-          ctx.fillStyle = "rgba(255,255,255,0.42)";
-          ctx.fillText(dateStr, W * 0.5, H * 0.84);
-        } else if (mode === "echotype") {
-          const cycle = 7.5;
-          const local = t % cycle;
-          const seg = Math.floor(local / 2.5) % LYRIC_LINES.length;
-          const progress = (local % 2.5) / 2.2;
-          const pair = LYRIC_LINES[seg];
-          const pitch = Math.min(W / 86, H / 24);
-          const rad = Math.max(1.05, pitch * 0.36);
-
-          ctx.font = monoFont;
-          ctx.textAlign = "center";
-          ctx.fillStyle = "rgba(255,255,255,0.38)";
-          ctx.fillText("> spotify  mpris2", W * 0.5, H * 0.14);
-
-          const split = 0.52;
-          const p1 = Math.max(0, Math.min(1, progress / split));
-          const p2 = Math.max(0, Math.min(1, (progress - split) / (1 - split)));
-
-          drawDotString(ctx, pair[0], W * 0.5, H * 0.38, pitch, rad, (xNorm) =>
-            xNorm <= p1 ? sample(theme, 0.45 + xNorm * 0.55) : "rgba(255,255,255,0.18)"
-          );
-          drawDotString(ctx, pair[1], W * 0.5, H * 0.64, pitch, rad, (xNorm) =>
-            xNorm <= p2 ? sample(theme, 0.45 + xNorm * 0.55) : "rgba(255,255,255,0.18)"
-          );
-
-          const sec = String(Math.floor(local)).padStart(2, "0");
-          ctx.fillStyle = "rgba(255,255,255,0.38)";
-          ctx.fillText(`00:${sec} / 00:08`, W * 0.5, H * 0.9);
-        } else if (mode === "text") {
-          const pitch = Math.min(W / 44, H / 12.5);
-          const rad = Math.max(1.3, pitch * 0.37);
-          const amp = pitch * 1.15;
-          drawDotString(
-            ctx,
-            "TTY-FX",
-            W * 0.5,
-            H * 0.5,
-            pitch,
-            rad,
-            (xNorm, yNorm) => {
-              const wave = 0.5 + 0.5 * Math.sin(t * 2.8 - xNorm * 4.5 + yNorm * 1.2);
-              return sample(theme, 0.28 + wave * 0.72);
-            },
-            (gx, _r) => [0, Math.sin(t * 3.6 - gx * 0.26) * amp]
-          );
-        } else if (mode === "donut") {
-          const cols = Math.max(40, Math.floor(W / 10));
-          const rows = Math.max(16, Math.floor(H / 16));
-          const zbuf = new Float32Array(cols * rows);
-          const lbuf = new Float32Array(cols * rows);
-          const A = t * 1.15;
-          const B = t * 0.65;
-          const cosA = Math.cos(A), sinA = Math.sin(A);
-          const cosB = Math.cos(B), sinB = Math.sin(B);
-          const K2 = 5.0;
-          const K1 = Math.min(cols * 0.36, rows * 0.72) * 1.75;
-
-          for (let theta = 0; theta < 6.28; theta += 0.08) {
-            const cost = Math.cos(theta), sint = Math.sin(theta);
-            for (let phi = 0; phi < 6.28; phi += 0.03) {
-              const cosp = Math.cos(phi), sinp = Math.sin(phi);
-              const circlex = 2.0 + cost;
-              const circley = sint;
-              const x = circlex * (cosB * cosp + sinA * sinB * sinp) - circley * cosA * sinB;
-              const y = circlex * (sinB * cosp - sinA * cosB * sinp) + circley * cosA * cosB;
-              const z = K2 + cosA * circlex * sinp + circley * sinA;
-              const ooz = 1 / z;
-              const xp = Math.floor(cols / 2 + K1 * ooz * x);
-              const yp = Math.floor(rows / 2 - K1 * ooz * y * 0.54);
-              const L = cosp * cost * sinB - cosA * cost * sinp - sinA * sint + cosB * (cosA * sint - cost * sinA * sinp);
-              if (L > 0 && xp >= 0 && xp < cols && yp >= 0 && yp < rows) {
-                const idx = yp * cols + xp;
-                if (ooz > zbuf[idx]) {
-                  zbuf[idx] = ooz;
-                  lbuf[idx] = L;
-                }
-              }
-            }
-          }
-
-          const chars = ".,-~:;=!*#$@";
-          const cellW = W / cols;
-          const cellH = H / rows;
-          ctx.font = `${Math.max(10, Math.round(cellH * 0.88))}px "Geist Mono", "JetBrains Mono", monospace`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          for (let y = 0; y < rows; y++) {
-            for (let x = 0; x < cols; x++) {
-              const L = lbuf[y * cols + x];
-              if (L > 0) {
-                const n = Math.min(1, L / 1.41);
-                const ch = chars[Math.min(chars.length - 1, Math.floor(n * chars.length))];
-                ctx.fillStyle = sample(theme, 0.25 + n * 0.75);
-                ctx.fillText(ch, (x + 0.5) * cellW, (y + 0.5) * cellH);
-              }
-            }
-          }
-          ctx.textBaseline = "alphabetic";
-        } else if (mode === "fire") {
-          const cols = Math.max(44, Math.floor(W / 11));
-          const rows = Math.max(16, Math.floor(H / 14));
-          if (!state.fire || state.fire.w !== cols || state.fire.h !== rows) {
-            state.fire = createFireState(cols, rows);
-            for (let k = 0; k < 28; k++) stepFire(state.fire);
-          }
-          if (!state.frozen) stepFire(state.fire);
-          const ramp = " .:-=+*#%@";
-          const cellW = W / cols;
-          const cellH = H / rows;
-          const fireTheme = theme === "mono" ? "fire" : theme;
-          ctx.font = `${Math.max(10, Math.round(cellH * 0.92))}px "Geist Mono", "JetBrains Mono", monospace`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          for (let y = 0; y < rows; y++) {
-            for (let x = 0; x < cols; x++) {
-              const v = state.fire.heat[y * cols + x] / 255;
-              if (v > 0.06) {
-                const ch = ramp[Math.min(ramp.length - 1, Math.floor(v * ramp.length))];
-                ctx.fillStyle = sample(fireTheme, v);
-                ctx.fillText(ch, (x + 0.5) * cellW, (y + 0.5) * cellH);
-              }
-            }
-          }
-          ctx.textBaseline = "alphabetic";
-        } else if (mode === "audio") {
-          const bars = Math.max(20, Math.floor(W / 24));
-          const rows = 9;
-          const padX = W * 0.08;
-          const padY = H * 0.16;
-          const usableW = W - padX * 2;
-          const usableH = H - padY * 2;
-          const barW = usableW / bars;
-          const dotPitchX = Math.max(3, barW * 0.24);
-          const dotPitchY = usableH / (rows * 2.2);
-          const rad = Math.max(1.2, Math.min(dotPitchX, dotPitchY) * 0.34);
-
-          for (let i = 0; i < bars; i++) {
-            const f = i / bars;
-            const bass = Math.exp(-f * 3.1) * (0.56 + 0.42 * Math.sin(t * 2.6 + i * 0.5));
-            const mid = Math.exp(-Math.pow((f - 0.42) * 4.2, 2)) * (0.48 + 0.42 * Math.cos(t * 3.4 - i * 0.65));
-            const hi = Math.exp(-Math.pow((f - 0.78) * 5.0, 2)) * (0.34 + 0.36 * Math.sin(t * 4.5 + i * 0.95));
-            const lvl = Math.max(0.1, Math.min(0.98, bass + mid + hi));
-            const activeDots = Math.round(lvl * rows * 2);
-            const cx = padX + (i + 0.5) * barW;
-
-            for (let d = 0; d < activeDots; d++) {
-              const yNorm = d / (rows * 2);
-              const y = H - padY - d * dotPitchY;
-              ctx.fillStyle = sample(theme, 0.28 + yNorm * 0.72);
-              for (const dx of [-dotPitchX * 0.55, dotPitchX * 0.55]) {
-                ctx.beginPath();
-                ctx.arc(cx + dx, y, rad, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          }
-        }
-      }
-
-      // Main Hero Canvas controller
-      const MODE_ORDER = ["clock", "echotype", "text", "donut", "fire", "audio"];
-      const MODE_BASE_CMD = {
-        clock: "tty-fx clock",
-        echotype: "tty-fx echotype",
-        text: 'tty-fx text waves "tty-fx"',
-        donut: "tty-fx donut",
-        fire: "tty-fx fire",
-        audio: "tty-fx cava"
-      };
-
-      let currentMode = "clock";
-      let currentTheme = "mono";
-      let paused = false;
-      let simTime = 1.6;
-      const heroState = {};
-
-      const stageCanvas = document.getElementById("stage-canvas");
-      const stageCtx = stageCanvas ? stageCanvas.getContext("2d") : null;
-      const termTitle = document.getElementById("term-title");
-      const stageCmd = document.getElementById("stage-cmd");
-      const stageCmdBtn = document.getElementById("stage-cmd-btn");
-      const stageStatus = document.getElementById("stage-status");
-
-      function sizeCanvas(canvas) {
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(1, Math.round(rect.width * dpr));
-        const h = Math.max(1, Math.round(rect.height * dpr));
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
-        return { w: rect.width, h: rect.height, dpr };
-      }
-
+      // Sliding indicator for segmented controls
       function updateIndicator(bar) {
+        if (!bar) return;
         const ind = bar.querySelector(".seg-indicator");
         const active = bar.querySelector(".seg-btn.is-active");
         if (!ind || !active) return;
@@ -1475,89 +1217,55 @@
         ind.style.opacity = "1";
       }
 
-      function syncCommandUI() {
-        const base = MODE_BASE_CMD[currentMode] || "tty-fx";
-        const cmd = currentTheme === "mono" ? base : `${base} -t ${currentTheme}`;
-        if (termTitle) termTitle.textContent = cmd;
-        if (stageCmd) stageCmd.textContent = cmd;
-        if (stageCmdBtn) stageCmdBtn.dataset.copy = cmd;
+      // Hero real MP4 mode switcher
+      const DEMOS = {
+        clock: { src: "demos/clock.mp4", poster: "demos/clock.webp", cmd: "tty-fx clock" },
+        echotype: { src: "demos/echotype.mp4", poster: "demos/echotype.webp", cmd: "tty-fx echotype demo.lrc" },
+        text: { src: "demos/text.mp4", poster: "demos/text.webp", cmd: 'tty-fx text waves "tty-fx"' },
+        donut: { src: "demos/donut.mp4", poster: "demos/donut.webp", cmd: "tty-fx donut" },
+        fire: { src: "demos/fire.mp4", poster: "demos/fire.webp", cmd: "tty-fx fire" },
+        audio: { src: "demos/audio.mp4", poster: "demos/audio.webp", cmd: "tty-fx audio" }
+      };
+      const MODE_ORDER = Object.keys(DEMOS);
+
+      const modeBar = document.getElementById("mode-seg");
+      const stageVideo = document.getElementById("stage-video");
+      const termTitle = document.getElementById("term-title");
+      const stageCmd = document.getElementById("stage-cmd");
+      const stageBtn = document.getElementById("stage-cmd-btn");
+      const stageStatus = document.getElementById("stage-status");
+
+      if (reducedMotion && stageVideo) {
+        stageVideo.removeAttribute("autoplay");
+        stageVideo.pause();
       }
 
       function setMode(mode) {
-        if (!MODE_BASE_CMD[mode]) return;
-        currentMode = mode;
-        const bar = document.getElementById("mode-seg");
-        bar.querySelectorAll(".seg-btn").forEach((b) => {
+        const d = DEMOS[mode];
+        if (!d || !stageVideo) return;
+        modeBar.querySelectorAll(".seg-btn").forEach((b) => {
           const on = b.dataset.mode === mode;
           b.classList.toggle("is-active", on);
           b.setAttribute("aria-selected", on ? "true" : "false");
         });
-        updateIndicator(bar);
-        syncCommandUI();
-        drawHero();
+        updateIndicator(modeBar);
+        stageVideo.poster = d.poster;
+        stageVideo.src = d.src;
+        stageVideo.load();
+        if (!reducedMotion) {
+          stageVideo.play().catch(() => {});
+        }
+        termTitle.textContent = d.cmd;
+        stageCmd.textContent = d.cmd;
+        stageBtn.dataset.copy = d.cmd;
+        stageStatus.textContent = "copy";
       }
 
-      function setTheme(theme) {
-        if (!PALETTES[theme]) return;
-        currentTheme = theme;
-        document.querySelectorAll(".theme-dot").forEach((d) => {
-          const on = d.dataset.theme === theme;
-          d.classList.toggle("is-active", on);
-          d.setAttribute("aria-checked", on ? "true" : "false");
-        });
-        syncCommandUI();
-        drawHero();
-        drawMinis();
-      }
-
-      function drawHero() {
-        if (!stageCanvas || !stageCtx) return;
-        const { w, h, dpr } = sizeCanvas(stageCanvas);
-        stageCtx.save();
-        stageCtx.scale(dpr, dpr);
-        heroState.frozen = paused || reducedMotion;
-        renderScene(stageCtx, w, h, currentMode, currentTheme, simTime, heroState);
-        stageCtx.restore();
-      }
-
-      // Bento mini previews (crisp Retina static snapshots + theme-reactive)
-      const miniCanvases = Array.from(document.querySelectorAll(".mini-screen"));
-      const miniStates = miniCanvases.map(() => ({ frozen: false }));
-      const MINI_THEMES = {
-        echotype: "nord",
-        audio: "ocean",
-        clock: "mono",
-        text: "catppuccin",
-        donut: "amber",
-        fire: "fire"
-      };
-
-      function drawMinis() {
-        miniCanvases.forEach((canvas, idx) => {
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return;
-          const mode = canvas.dataset.mini;
-          const { w, h, dpr } = sizeCanvas(canvas);
-          ctx.save();
-          ctx.scale(dpr, dpr);
-          const th = currentTheme === "mono" ? (MINI_THEMES[mode] || "mono") : currentTheme;
-          miniStates[idx].frozen = false;
-          renderScene(ctx, w, h, mode, th, 1.35 + idx * 0.4, miniStates[idx]);
-          ctx.restore();
-        });
-      }
-
-      // Bind mode buttons
-      document.querySelectorAll("[data-mode]").forEach((btn) => {
+      modeBar.querySelectorAll(".seg-btn").forEach((btn) => {
         btn.addEventListener("click", () => setMode(btn.dataset.mode));
       });
 
-      // Bind theme dots
-      document.querySelectorAll(".theme-dot").forEach((dot) => {
-        dot.addEventListener("click", () => setTheme(dot.dataset.theme));
-      });
-
-      // Bind install segmented control
+      // Install segmented switcher
       const INSTALL = {
         cargo: "cargo install tty-fx",
         arch: "git clone https://github.com/nyavke-abs/tty-fx.git && cd tty-fx && makepkg -si",
@@ -1566,7 +1274,8 @@
       const instBar = document.getElementById("inst-seg");
       const instCmd = document.getElementById("inst-cmd");
       const instBtn = document.getElementById("inst-cmd-btn");
-      document.querySelectorAll("[data-inst]").forEach((btn) => {
+
+      instBar.querySelectorAll(".seg-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const cmd = INSTALL[btn.dataset.inst];
           if (!cmd) return;
@@ -1581,20 +1290,22 @@
         });
       });
 
-      // Keyboard shortcuts right on the page (1-6, t, Space)
+      // Keyboard controls (1-6 switch mode, Space pauses video)
       window.addEventListener("keydown", (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) || "";
         if (tag === "INPUT" || tag === "TEXTAREA") return;
         if (e.key >= "1" && e.key <= "6") {
           setMode(MODE_ORDER[Number(e.key) - 1]);
-        } else if (e.key === "t" || e.key === "T") {
-          const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length];
-          setTheme(next);
-        } else if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {
+        } else if (e.code === "Space" && tag !== "BUTTON" && tag !== "A" && stageVideo) {
           e.preventDefault();
-          paused = !paused;
-          if (stageStatus) stageStatus.textContent = paused ? "paused" : "copy";
+          if (stageVideo.paused) {
+            stageVideo.play().catch(() => {});
+            stageStatus.textContent = "copy";
+          } else {
+            stageVideo.pause();
+            stageStatus.textContent = "paused";
+          }
         }
       });
 
@@ -1608,11 +1319,11 @@
           } catch {
             return;
           }
-          if (el === stageCmdBtn && stageStatus) {
+          if (el === stageBtn && stageStatus) {
             stageStatus.textContent = "copied";
             stageStatus.classList.add("copied");
             setTimeout(() => {
-              stageStatus.textContent = paused ? "paused" : "copy";
+              stageStatus.textContent = stageVideo && stageVideo.paused ? "paused" : "copy";
               stageStatus.classList.remove("copied");
             }, 1200);
             return;
@@ -1634,7 +1345,29 @@
         });
       });
 
-      // Cursor specular rim highlight on cards
+      // Lazy autoplay bento videos only when visible (honors reduced motion)
+      if (!reducedMotion && "IntersectionObserver" in window) {
+        const vio = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((en) => {
+              const v = en.target;
+              if (en.isIntersecting) {
+                if (!v.src && v.dataset.src) {
+                  v.src = v.dataset.src;
+                  v.load();
+                }
+                v.play().catch(() => {});
+              } else if (!v.paused) {
+                v.pause();
+              }
+            });
+          },
+          { rootMargin: "120px" }
+        );
+        document.querySelectorAll(".lazy-video").forEach((v) => vio.observe(v));
+      }
+
+      // Cursor specular rim highlight
       if (!reducedMotion) {
         document.querySelectorAll(".rim-card").forEach((card) => {
           card.addEventListener("pointermove", (e) => {
@@ -1648,49 +1381,31 @@
       // Scroll reveal
       const reveals = document.querySelectorAll(".reveal");
       if (!reducedMotion && "IntersectionObserver" in window) {
-        const io = new IntersectionObserver(
+        const rio = new IntersectionObserver(
           (entries) => {
             entries.forEach((en) => {
               if (en.isIntersecting) {
                 en.target.classList.add("is-visible");
-                io.unobserve(en.target);
+                rio.unobserve(en.target);
               }
             });
           },
           { threshold: 0.08 }
         );
-        reveals.forEach((el) => io.observe(el));
+        reveals.forEach((el) => rio.observe(el));
       } else {
         reveals.forEach((el) => el.classList.add("is-visible"));
       }
 
-      // Initial layout + 60fps loop
-      function initLayout() {
-        updateIndicator(document.getElementById("mode-seg"));
+      function initBars() {
+        updateIndicator(modeBar);
         updateIndicator(instBar);
-        drawHero();
-        drawMinis();
       }
-
-      window.addEventListener("resize", initLayout);
+      window.addEventListener("resize", initBars);
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(initLayout);
+        document.fonts.ready.then(initBars);
       }
-      initLayout();
-
-      if (!reducedMotion) {
-        let last = performance.now();
-        function frame(now) {
-          const dt = Math.min(0.05, (now - last) / 1000);
-          last = now;
-          if (!paused) {
-            simTime += dt;
-            drawHero();
-          }
-          requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
-      }
+      initBars();
     })();
   </script>
 </body>
