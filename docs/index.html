@@ -1022,7 +1022,7 @@
         <a class="brand" href="#top">
           <span class="brand-mark" aria-hidden="true">⣿</span>
           <span>tty-fx</span>
-          <span class="ver">v0.1.1</span>
+          <span class="ver">v0.2.0</span>
         </a>
         <nav class="nav" aria-label="Primary">
           <a href="#modes">Modes</a>
@@ -1123,7 +1123,7 @@
       <div class="braille-rule" aria-hidden="true"><span class="scroll-ramp">⠀⠁⠃⠇⠏⠟⠿⣿</span></div>
       <div class="sec-head reveal" style="--st:0">
         <h2>Six modes, one binary</h2>
-        <p>Every recording below is captured directly from <code>tty-fx</code>. Inherits your native terminal palette by default (truecolor, 256-color, 16-color, or NO_COLOR).</p>
+        <p>Every recording below is captured directly from <code>tty-fx</code>. Auto-detects light and dark terminals (OSC 11 / <code>COLORFGBG</code>), color depth, and media style with zero flags.</p>
       </div>
 
       <div class="bento">
@@ -1243,7 +1243,7 @@
         <article class="rim-card tile span-6 reveal" style="--st:5">
           <div>
             <h3 class="tile-title"><span class="tile-glyph" aria-hidden="true">⠇</span>Video, GIFs, and images</h3>
-            <p>Play local files or direct HTTP/HTTPS URLs. Images (<code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>) and GIFs decode natively in Rust; video formats (<code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code>) stream through system <code>ffmpeg</code>.</p>
+            <p>Play local files or direct HTTP/HTTPS URLs. Images (<code>png</code>, <code>jpg</code>, <code>webp</code>, <code>bmp</code>) and GIFs decode natively in Rust; video formats (<code>mp4</code>, <code>webm</code>, <code>mkv</code>, <code>mov</code>, <code>avi</code>) stream through system <code>ffmpeg</code>. Zero-flag auto mode picks Braille for lineart and truecolor half-blocks for photos and video.</p>
             <div class="chip-row">
               <span class="chip">-m ascii</span>
               <span class="chip">-m dense</span>
@@ -1251,6 +1251,7 @@
               <span class="chip">-m braille</span>
               <span class="chip">--fill</span>
               <span class="chip">--mono</span>
+              <span class="chip">--no-invert</span>
               <span class="chip">--chars</span>
             </div>
           </div>
@@ -1289,7 +1290,7 @@
             </button>
 
             <p class="install-note">
-              Prebuilt Linux <code>x86_64</code> tarballs are on <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
+              Or run <code>cargo binstall tty-fx</code>. Prebuilt Linux <code>x86_64</code> tarballs are on <a href="https://github.com/nyavke-abs/tty-fx/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
             </p>
 
             <div class="theme-grid" aria-label="Built-in themes">
@@ -1342,7 +1343,7 @@
     </section>
 
     <footer>
-      <span>tty-fx v0.1.1, MIT License</span>
+      <span>tty-fx v0.2.0, MIT License</span>
       <div class="foot-links">
         <a href="https://github.com/nyavke-abs/tty-fx" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://crates.io/crates/tty-fx" target="_blank" rel="noopener noreferrer">crates.io</a>

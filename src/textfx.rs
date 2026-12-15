@@ -100,6 +100,7 @@ pub struct TextFxOptions {
     pub looping: bool,
     pub big: Option<bool>,
     pub font: Option<String>,
+    pub light_bg: bool,
 }
 
 struct Glyph {
@@ -180,8 +181,12 @@ impl Canvas {
 pub fn run(mut opts: TextFxOptions) -> Result<(), String> {
     let (mut effect, raw_text) = resolve_input(&opts.args)?;
     let ttf = TrueTypeFont::load(opts.font.as_deref());
-    let native_palette = Palette {
-        stops: vec![(255, 255, 255)],
+    let native_palette = if opts.light_bg {
+        Palette::light_neutral()
+    } else {
+        Palette {
+            stops: vec![(255, 255, 255)],
+        }
     };
 
     let _guard = crate::TerminalGuard::enter()?;
@@ -292,9 +297,23 @@ pub fn run(mut opts: TextFxOptions) -> Result<(), String> {
         let color_mode = opts.color_mode.resolve(opts.color);
 
         canvas.clear();
-        render_effect(&mut canvas, &layout, effect, elapsed, active_palette);
-        flush_canvas(&mut stdout, &mut out_buf, &canvas, color_mode, use_palette)
-            .map_err(|e| format!("output error: {e}"))?;
+        render_effect(
+            &mut canvas,
+            &layout,
+            effect,
+            elapsed,
+            active_palette,
+            opts.light_bg,
+        );
+        flush_canvas(
+            &mut stdout,
+            &mut out_buf,
+            &canvas,
+            color_mode,
+            use_palette,
+            opts.light_bg,
+        )
+        .map_err(|e| format!("output error: {e}"))?;
 
         let spent = loop_start.elapsed();
         if spent < frame_time {
@@ -754,6 +773,7 @@ fn render_effect(
     effect: TextEffect,
     t: f32,
     palette: &Palette,
+    light_bg: bool,
 ) {
     let outro_start = layout.intro_dur + layout.hold_dur;
     let in_outro = effect != TextEffect::Waves && t > outro_start;
@@ -769,8 +789,8 @@ fn render_effect(
             if wave >= 0.96 {
                 continue;
             }
-            let base = palette.sample(g.grad_t);
-            let faded = scale_rgb(base, 1.0 - wave);
+            let base = palette.sample_for_bg(g.grad_t, light_bg);
+            let faded = fade_rgb(base, 1.0 - wave, light_bg);
             let dim = wave > 0.45;
             canvas.put(g.tx, g.ty, g.ch, faded, false, dim);
         }
@@ -778,59 +798,73 @@ fn render_effect(
     }
 
     match effect {
-        TextEffect::Decrypt => render_decrypt(canvas, layout, t, palette),
-        TextEffect::Beams => render_beams(canvas, layout, t, palette),
-        TextEffect::Rain => render_rain(canvas, layout, t, palette),
-        TextEffect::Matrix => render_matrix(canvas, layout, t, palette),
-        TextEffect::Scatter => render_scatter(canvas, layout, t, palette),
-        TextEffect::Slide => render_slide(canvas, layout, t, palette),
-        TextEffect::Waves => render_waves(canvas, layout, t, palette),
-        TextEffect::Burn => render_burn(canvas, layout, t, palette),
-        TextEffect::Type => render_type(canvas, layout, t, palette),
+        TextEffect::Decrypt => render_decrypt(canvas, layout, t, palette, light_bg),
+        TextEffect::Beams => render_beams(canvas, layout, t, palette, light_bg),
+        TextEffect::Rain => render_rain(canvas, layout, t, palette, light_bg),
+        TextEffect::Matrix => render_matrix(canvas, layout, t, palette, light_bg),
+        TextEffect::Scatter => render_scatter(canvas, layout, t, palette, light_bg),
+        TextEffect::Slide => render_slide(canvas, layout, t, palette, light_bg),
+        TextEffect::Waves => render_waves(canvas, layout, t, palette, light_bg),
+        TextEffect::Burn => render_burn(canvas, layout, t, palette, light_bg),
+        TextEffect::Type => render_type(canvas, layout, t, palette, light_bg),
     }
 }
 
-fn render_decrypt(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_decrypt(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
     let tick = (t * 20.0) as u32;
+    let flash_rgb = flash_target(light_bg);
     for g in &layout.glyphs {
         if t < g.delay {
             continue;
         }
         let lock_t = g.delay + g.duration;
-        let target_rgb = palette.sample(g.grad_t);
+        let target_rgb = palette.sample_for_bg(g.grad_t, light_bg);
         if t < lock_t {
             let idx = (g.seed.wrapping_add(tick.wrapping_mul(17))) as usize % SCRAMBLE_CHARS.len();
             let p = ((t - g.delay) / g.duration).clamp(0.0, 1.0);
-            let rgb = scale_rgb(target_rgb, 0.35 + 0.45 * p);
+            let rgb = fade_rgb(target_rgb, 0.35 + 0.45 * p, light_bg);
             canvas.put(g.tx, g.ty, SCRAMBLE_CHARS[idx], rgb, false, p < 0.5);
         } else {
             let since = t - lock_t;
             let flash = (1.0 - since / 0.28).clamp(0.0, 1.0);
-            let rgb = lerp_rgb(target_rgb, (255, 255, 255), flash * 0.85);
+            let rgb = lerp_rgb(target_rgb, flash_rgb, flash * 0.85);
             canvas.put(g.tx, g.ty, g.ch, rgb, flash > 0.25, false);
         }
     }
 }
 
-fn render_beams(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_beams(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
     let beam_dur = 1.15f32;
     let p = (t / beam_dur).clamp(0.0, 1.0);
     let beam_col = layout.box_x0 + (p * layout.box_w as f32) as i32;
     let beam_row = layout.box_y0 + (p * layout.box_h as f32) as i32;
+    let flash_rgb = flash_target(light_bg);
 
     if t < beam_dur + 0.12 {
-        let beam_rgb = lerp_rgb(palette.sample(p), (255, 255, 255), 0.7);
+        let beam_rgb = lerp_rgb(palette.sample_for_bg(p, light_bg), flash_rgb, 0.7);
         for x in (layout.box_x0 - 2)..=(layout.box_x0 + layout.box_w as i32 + 1) {
             let dist = (x - beam_col).abs();
             let ch = if dist == 0 { '╋' } else { '━' };
             let glow = if dist < 6 { 1.0 } else { 0.45 };
-            canvas.put(x, beam_row, ch, scale_rgb(beam_rgb, glow), dist < 3, false);
+            canvas.put(x, beam_row, ch, fade_rgb(beam_rgb, glow, light_bg), dist < 3, false);
         }
         for y in (layout.box_y0 - 1)..=(layout.box_y0 + layout.box_h as i32) {
             let dist = (y - beam_row).abs();
             let ch = if dist == 0 { '╋' } else { '┃' };
             let glow = if dist < 4 { 1.0 } else { 0.45 };
-            canvas.put(beam_col, y, ch, scale_rgb(beam_rgb, glow), dist < 2, false);
+            canvas.put(beam_col, y, ch, fade_rgb(beam_rgb, glow, light_bg), dist < 2, false);
         }
     }
 
@@ -843,13 +877,20 @@ fn render_beams(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette)
         }
         let since = t - hit_t;
         let flash = (1.0 - since / 0.35).clamp(0.0, 1.0);
-        let base = palette.sample(g.grad_t);
-        let rgb = lerp_rgb(base, (255, 255, 255), flash);
+        let base = palette.sample_for_bg(g.grad_t, light_bg);
+        let rgb = lerp_rgb(base, flash_rgb, flash);
         canvas.put(g.tx, g.ty, g.ch, rgb, flash > 0.2, false);
     }
 }
 
-fn render_rain(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_rain(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
+    let flash_rgb = flash_target(light_bg);
     for g in &layout.glyphs {
         if t < g.delay {
             continue;
@@ -857,26 +898,38 @@ fn render_rain(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) 
         let p = ((t - g.delay) / g.duration).clamp(0.0, 1.0);
         let ease = ease_out_cubic(p);
         let y = (g.start_y + (g.ty as f32 - g.start_y) * ease).round() as i32;
-        let base = palette.sample(g.grad_t);
+        let base = palette.sample_for_bg(g.grad_t, light_bg);
 
         if p < 1.0 {
-            let trail = scale_rgb(base, 0.35);
+            let trail = fade_rgb(base, 0.45, light_bg);
             canvas.put(g.tx, y - 1, '·', trail, false, true);
-            let rgb = lerp_rgb(base, (255, 255, 255), (1.0 - p) * 0.5);
+            let rgb = lerp_rgb(base, flash_rgb, (1.0 - p) * 0.5);
             canvas.put(g.tx, y, g.ch, rgb, false, false);
         } else {
             let since = t - (g.delay + g.duration);
             let flash = (1.0 - since / 0.22).clamp(0.0, 1.0);
-            let rgb = lerp_rgb(base, (255, 255, 255), flash * 0.7);
+            let rgb = lerp_rgb(base, flash_rgb, flash * 0.7);
             canvas.put(g.tx, g.ty, g.ch, rgb, flash > 0.2, false);
         }
     }
 }
 
-fn render_matrix(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_matrix(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
     let tick = (t * 14.0) as u32;
     let top_y = layout.box_y0 - 2;
     let bot_y = layout.box_y0 + layout.box_h as i32 + 3;
+    let flash_rgb = flash_target(light_bg);
+    let head_rgb = if light_bg {
+        (16, 62, 32)
+    } else {
+        (235, 255, 235)
+    };
 
     for drop in &layout.drops {
         if t < drop.delay {
@@ -887,7 +940,7 @@ fn render_matrix(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette
             continue;
         }
         let nx = ((drop.x - layout.box_x0) as f32 / layout.box_w.max(1) as f32).clamp(0.0, 1.0);
-        let col_rgb = palette.sample(nx);
+        let col_rgb = palette.sample_for_bg(nx, light_bg);
         for k in 0..=drop.tail {
             let y = head_y - k;
             if y < top_y || y > bot_y {
@@ -897,9 +950,9 @@ fn render_matrix(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette
                 % MATRIX_CHARS.len();
             let fade = 1.0 - (k as f32 / (drop.tail + 1) as f32);
             let rgb = if k == 0 {
-                (235, 255, 235)
+                head_rgb
             } else {
-                scale_rgb(col_rgb, fade * 0.8)
+                fade_rgb(col_rgb, fade * 0.85, light_bg)
             };
             canvas.put(drop.x, y, MATRIX_CHARS[idx], rgb, k == 0, k > drop.tail / 2);
         }
@@ -911,32 +964,46 @@ fn render_matrix(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette
         }
         let since = t - g.delay;
         let flash = (1.0 - since / 0.30).clamp(0.0, 1.0);
-        let base = palette.sample(g.grad_t);
-        let rgb = lerp_rgb(base, (255, 255, 255), flash * 0.85);
+        let base = palette.sample_for_bg(g.grad_t, light_bg);
+        let rgb = lerp_rgb(base, flash_rgb, flash * 0.85);
         canvas.put(g.tx, g.ty, g.ch, rgb, flash > 0.2, false);
     }
 }
 
-fn render_scatter(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_scatter(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
+    let flash_rgb = flash_target(light_bg);
     for g in &layout.glyphs {
         let p = ((t - g.delay) / g.duration).clamp(0.0, 1.0);
         let u = ease_in_out_cubic(p);
         let inv = 1.0 - u;
         let x = (inv * inv * g.start_x + 2.0 * inv * u * g.arc_x + u * u * g.tx as f32).round() as i32;
         let y = (inv * inv * g.start_y + 2.0 * inv * u * g.arc_y + u * u * g.ty as f32).round() as i32;
-        let base = palette.sample(g.grad_t);
+        let base = palette.sample_for_bg(g.grad_t, light_bg);
         let rgb = if p < 1.0 {
-            lerp_rgb(scale_rgb(base, 0.55), base, u)
+            lerp_rgb(fade_rgb(base, 0.55, light_bg), base, u)
         } else {
             let since = t - (g.delay + g.duration);
             let flash = (1.0 - since / 0.22).clamp(0.0, 1.0);
-            lerp_rgb(base, (255, 255, 255), flash * 0.65)
+            lerp_rgb(base, flash_rgb, flash * 0.65)
         };
         canvas.put(x, y, g.ch, rgb, p >= 1.0 && t - (g.delay + g.duration) < 0.15, p < 0.35);
     }
 }
 
-fn render_slide(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_slide(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
+    let flash_rgb = flash_target(light_bg);
     for g in &layout.glyphs {
         if t < g.delay {
             continue;
@@ -944,20 +1011,27 @@ fn render_slide(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette)
         let p = ((t - g.delay) / g.duration).clamp(0.0, 1.0);
         let u = ease_out_quint(p);
         let x = (g.start_x + (g.tx as f32 - g.start_x) * u).round() as i32;
-        let base = palette.sample(g.grad_t);
+        let base = palette.sample_for_bg(g.grad_t, light_bg);
         let sheen = if p >= 1.0 {
             let since = t - (g.delay + g.duration);
             (1.0 - since / 0.25).clamp(0.0, 1.0) * 0.6
         } else {
             0.0
         };
-        let rgb = lerp_rgb(base, (255, 255, 255), sheen);
+        let rgb = lerp_rgb(base, flash_rgb, sheen);
         canvas.put(x, g.ty, g.ch, rgb, sheen > 0.2, false);
     }
 }
 
-fn render_waves(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_waves(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
     let amp = if layout.box_h <= 2 { 2.0 } else { 1.35 };
+    let flash_rgb = flash_target(light_bg);
     for g in &layout.glyphs {
         if t < g.delay {
             continue;
@@ -966,39 +1040,71 @@ fn render_waves(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette)
         let phase = g.grad_t * TAU * 1.4 - t * 4.2 + g.row as f32 * 0.45;
         let dy = (phase.sin() * amp * appear).round() as i32;
         let color_t = (g.grad_t - t * 0.32).rem_euclid(1.0);
-        let base = palette.sample(color_t);
+        let base = palette.sample_for_bg(color_t, light_bg);
         let crest = ((phase.sin() + 1.0) * 0.5).powf(3.0);
-        let rgb = scale_rgb(lerp_rgb(base, (255, 255, 255), crest * 0.35), appear);
+        let rgb = fade_rgb(lerp_rgb(base, flash_rgb, crest * 0.35), appear, light_bg);
         canvas.put(g.tx, g.ty + dy, g.ch, rgb, crest > 0.75, appear < 0.4);
     }
 }
 
-fn render_burn(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_burn(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
     const EMBER: [char; 4] = ['░', '▒', '▓', '█'];
     for g in &layout.glyphs {
         if t < g.delay {
             continue;
         }
         let p = ((t - g.delay) / g.duration).clamp(0.0, 1.0);
-        let target = palette.sample(g.grad_t);
+        let target = palette.sample_for_bg(g.grad_t, light_bg);
         if p < 0.65 {
             let stage = ((p / 0.65) * 4.0).min(3.0) as usize;
-            let heat = match stage {
-                0 => (160, 35, 10),
-                1 => (235, 95, 15),
-                2 => (255, 185, 45),
-                _ => (255, 248, 210),
+            let heat = if light_bg {
+                match stage {
+                    0 => (148, 86, 66),
+                    1 => (176, 44, 14),
+                    2 => (198, 82, 0),
+                    _ => (74, 20, 14),
+                }
+            } else {
+                match stage {
+                    0 => (160, 35, 10),
+                    1 => (235, 95, 15),
+                    2 => (255, 185, 45),
+                    _ => (255, 248, 210),
+                }
             };
             canvas.put(g.tx, g.ty, EMBER[stage], heat, stage >= 2, stage == 0);
         } else {
             let cool = (p - 0.65) / 0.35;
-            let rgb = lerp_rgb((255, 235, 175), target, ease_out_cubic(cool));
+            let hot_start = if light_bg {
+                (186, 72, 12)
+            } else {
+                (255, 235, 175)
+            };
+            let rgb = lerp_rgb(hot_start, target, ease_out_cubic(cool));
             canvas.put(g.tx, g.ty, g.ch, rgb, cool < 0.35, false);
         }
     }
 }
 
-fn render_type(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) {
+fn render_type(
+    canvas: &mut Canvas,
+    layout: &Layout,
+    t: f32,
+    palette: &Palette,
+    light_bg: bool,
+) {
+    let flash_rgb = flash_target(light_bg);
+    let cursor_rgb = if light_bg {
+        (26, 20, 24)
+    } else {
+        (245, 245, 245)
+    };
     let mut head: Option<&Glyph> = None;
     for g in &layout.glyphs {
         if t < g.delay {
@@ -1007,17 +1113,17 @@ fn render_type(canvas: &mut Canvas, layout: &Layout, t: f32, palette: &Palette) 
         head = Some(g);
         let since = t - g.delay;
         let flash = (1.0 - since / 0.22).clamp(0.0, 1.0);
-        let base = palette.sample(g.grad_t);
-        let rgb = lerp_rgb(base, (255, 255, 255), flash * 0.85);
+        let base = palette.sample_for_bg(g.grad_t, light_bg);
+        let rgb = lerp_rgb(base, flash_rgb, flash * 0.85);
         canvas.put(g.tx, g.ty, g.ch, rgb, flash > 0.2, false);
     }
 
     let blink = ((t * 3.2) as u32).is_multiple_of(2);
     if blink {
         if let Some(last) = head {
-            canvas.put(last.tx + 1, last.ty, '█', (245, 245, 245), true, false);
+            canvas.put(last.tx + 1, last.ty, '█', cursor_rgb, true, false);
         } else if let Some(first) = layout.glyphs.first() {
-            canvas.put(first.tx, first.ty, '█', (245, 245, 245), true, false);
+            canvas.put(first.tx, first.ty, '█', cursor_rgb, true, false);
         }
     }
 }
@@ -1028,11 +1134,10 @@ fn flush_canvas<W: Write>(
     canvas: &Canvas,
     mode: ColorMode,
     use_palette: bool,
+    light_bg: bool,
 ) -> io::Result<()> {
     buf.clear();
     buf.push_str("\x1b[?2026h\x1b[0m\x1b[2J");
-
-    let effective_mode = if use_palette { mode } else { ColorMode::Mono };
 
     for y in 0..canvas.rows {
         let mut x = 0usize;
@@ -1047,13 +1152,21 @@ fn flush_canvas<W: Write>(
                 let Some(cell) = canvas.cells[y * canvas.cols + x] else {
                     break;
                 };
-                let style = if effective_mode == ColorMode::Mono {
+                let style = if !use_palette || mode == ColorMode::Mono {
                     ((0, 0, 0), cell.bold, cell.dim)
                 } else {
                     (cell.rgb, cell.bold, cell.dim)
                 };
                 if prev_style != Some(style) {
-                    write_cell_style(buf, cell.rgb, cell.bold, cell.dim, effective_mode);
+                    write_cell_style(
+                        buf,
+                        cell.rgb,
+                        cell.bold,
+                        cell.dim,
+                        mode,
+                        use_palette,
+                        light_bg,
+                    );
                     prev_style = Some(style);
                 }
                 buf.push(cell.ch);
@@ -1068,11 +1181,41 @@ fn flush_canvas<W: Write>(
     writer.flush()
 }
 
-fn write_cell_style(buf: &mut String, rgb: (u8, u8, u8), bold: bool, dim: bool, mode: ColorMode) {
+fn write_cell_style(
+    buf: &mut String,
+    rgb: (u8, u8, u8),
+    bold: bool,
+    dim: bool,
+    mode: ColorMode,
+    use_palette: bool,
+    light_bg: bool,
+) {
+    if !use_palette || mode == ColorMode::Mono {
+        if bold {
+            buf.push_str("\x1b[0;1m");
+        } else if dim {
+            if light_bg {
+                match mode {
+                    ColorMode::Truecolor | ColorMode::Auto => {
+                        buf.push_str("\x1b[0;38;2;122;112;116m");
+                    }
+                    ColorMode::Ansi256 => buf.push_str("\x1b[0;38;5;243m"),
+                    ColorMode::Ansi16 => buf.push_str("\x1b[0;90m"),
+                    ColorMode::Mono => buf.push_str("\x1b[0;2m"),
+                }
+            } else {
+                buf.push_str("\x1b[0;2m");
+            }
+        } else {
+            buf.push_str("\x1b[0m");
+        }
+        return;
+    }
+
     buf.push_str("\x1b[0");
     if bold {
         buf.push_str(";1");
-    } else if dim {
+    } else if dim && !light_bg {
         buf.push_str(";2");
     }
     match mode {
@@ -1090,6 +1233,24 @@ fn write_cell_style(buf: &mut String, rgb: (u8, u8, u8), bold: bool, dim: bool, 
             let code = if idx < 8 { 30 + idx } else { 90 + (idx - 8) };
             let _ = write!(buf, ";{code}m");
         }
+    }
+}
+
+#[inline]
+fn flash_target(light_bg: bool) -> (u8, u8, u8) {
+    if light_bg {
+        (22, 18, 24)
+    } else {
+        (255, 255, 255)
+    }
+}
+
+#[inline]
+fn fade_rgb(c: (u8, u8, u8), factor: f32, light_bg: bool) -> (u8, u8, u8) {
+    if light_bg {
+        lerp_rgb((206, 196, 198), c, factor)
+    } else {
+        scale_rgb(c, factor)
     }
 }
 
@@ -1133,4 +1294,48 @@ fn scale_rgb(c: (u8, u8, u8), factor: f32) -> (u8, u8, u8) {
         (c.1 as f32 * f).round() as u8,
         (c.2 as f32 * f).round() as u8,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn textfx_light_bg_dim_uses_readable_charcoal() {
+        let mut buf = String::new();
+        write_cell_style(
+            &mut buf,
+            (0, 0, 0),
+            false,
+            true,
+            ColorMode::Truecolor,
+            false,
+            true,
+        );
+        assert_eq!(buf, "\x1b[0;38;2;122;112;116m");
+    }
+
+    #[test]
+    fn textfx_light_bg_waves_and_type_avoid_white_flash() {
+        let pal = Palette::from_theme("nord").expect("nord");
+        let layout = build_layout("HI", 40, 12, TextEffect::Type, false, None);
+        let mut canvas = Canvas::new(40, 12);
+        render_effect(&mut canvas, &layout, TextEffect::Type, 0.0, &pal, true);
+        let mut out = Vec::new();
+        let mut buf = String::new();
+        flush_canvas(&mut out, &mut buf, &canvas, ColorMode::Truecolor, true, true)
+            .expect("flush");
+        let s = std::str::from_utf8(&out).expect("utf8");
+        assert!(!s.contains("245;245;245"));
+        assert!(!s.contains("255;255;255"));
+
+        let wave_layout = build_layout("WAVE", 40, 12, TextEffect::Waves, false, None);
+        canvas.clear();
+        render_effect(&mut canvas, &wave_layout, TextEffect::Waves, 1.2, &pal, true);
+        out.clear();
+        flush_canvas(&mut out, &mut buf, &canvas, ColorMode::Truecolor, true, true)
+            .expect("flush waves");
+        let ws = std::str::from_utf8(&out).expect("utf8");
+        assert!(!ws.contains("255;255;255"));
+    }
 }

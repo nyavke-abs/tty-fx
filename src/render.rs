@@ -99,7 +99,7 @@ pub fn detect_color_mode() -> ColorMode {
     ColorMode::Ansi16
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Charset {
     Ascii,
     Dense,
@@ -238,18 +238,26 @@ impl Renderer {
         let max_idx = ramp.len() - 1;
         for y in 0..self.rows {
             for x in 0..self.cols {
-                let (r, g, b) = if x < frame.width && y < frame.height {
-                    frame.get(x, y)
-                } else {
-                    (0, 0, 0)
-                };
+                if !frame.is_in_content(x, y) {
+                    self.next[y * self.cols + x] = Cell {
+                        ch: ' ',
+                        fg: None,
+                        bg: None,
+                    };
+                    continue;
+                }
+                let (r, g, b) = frame.get(x, y);
                 let mut luma = rgb_luma(r, g, b);
                 if invert {
                     luma = 1.0 - luma;
                 }
                 let idx = (luma * max_idx as f32).round() as usize;
                 let ch = ramp[idx.min(max_idx)];
-                let fg = pick_color(r, g, b, luma, color_mode, palette);
+                let fg = if ch == ' ' {
+                    None
+                } else {
+                    pick_color(r, g, b, luma, color_mode, palette)
+                };
                 self.next[y * self.cols + x] = Cell { ch, fg, bg: None };
             }
         }
@@ -266,16 +274,20 @@ impl Renderer {
             let py0 = y * 2;
             let py1 = py0 + 1;
             for x in 0..self.cols {
-                let (r0, g0, b0) = if x < frame.width && py0 < frame.height {
-                    frame.get(x, py0)
-                } else {
-                    (0, 0, 0)
-                };
-                let (r1, g1, b1) = if x < frame.width && py1 < frame.height {
-                    frame.get(x, py1)
-                } else {
-                    (0, 0, 0)
-                };
+                let in0 = frame.is_in_content(x, py0);
+                let in1 = frame.is_in_content(x, py1);
+
+                if !in0 && !in1 {
+                    self.next[y * self.cols + x] = Cell {
+                        ch: ' ',
+                        fg: None,
+                        bg: None,
+                    };
+                    continue;
+                }
+
+                let (r0, g0, b0) = if in0 { frame.get(x, py0) } else { (0, 0, 0) };
+                let (r1, g1, b1) = if in1 { frame.get(x, py1) } else { (0, 0, 0) };
                 let mut l0 = rgb_luma(r0, g0, b0);
                 let mut l1 = rgb_luma(r1, g1, b1);
                 if invert {
@@ -284,7 +296,9 @@ impl Renderer {
                 }
 
                 if color_mode == ColorMode::Mono {
-                    let ch = match (l0 > 0.45, l1 > 0.45) {
+                    let top_on = in0 && l0 > 0.45;
+                    let bot_on = in1 && l1 > 0.45;
+                    let ch = match (top_on, bot_on) {
                         (true, true) => '█',
                         (true, false) => '▀',
                         (false, true) => '▄',
@@ -296,9 +310,30 @@ impl Renderer {
                         bg: None,
                     };
                 } else {
-                    let fg = pick_color(r0, g0, b0, l0, color_mode, palette);
-                    let bg = pick_color(r1, g1, b1, l1, color_mode, palette);
-                    self.next[y * self.cols + x] = Cell { ch: '▀', fg, bg };
+                    match (in0, in1) {
+                        (true, true) => {
+                            let fg = pick_color(r0, g0, b0, l0, color_mode, palette);
+                            let bg = pick_color(r1, g1, b1, l1, color_mode, palette);
+                            self.next[y * self.cols + x] = Cell { ch: '▀', fg, bg };
+                        }
+                        (true, false) => {
+                            let fg = pick_color(r0, g0, b0, l0, color_mode, palette);
+                            self.next[y * self.cols + x] = Cell {
+                                ch: '▀',
+                                fg,
+                                bg: None,
+                            };
+                        }
+                        (false, true) => {
+                            let fg = pick_color(r1, g1, b1, l1, color_mode, palette);
+                            self.next[y * self.cols + x] = Cell {
+                                ch: '▄',
+                                fg,
+                                bg: None,
+                            };
+                        }
+                        (false, false) => unreachable!(),
+                    }
                 }
             }
         }
@@ -317,22 +352,21 @@ impl Renderer {
                 let (mut r_sum, mut g_sum, mut b_sum, mut l_sum) = (0u32, 0u32, 0u32, 0.0f32);
                 let mut lit = 0u32;
 
-                for dx in 0..2 {
-                    for dy in 0..4 {
+                for (dx, col_bits) in BRAILLE_BITS.iter().enumerate() {
+                    for (dy, &bit) in col_bits.iter().enumerate() {
                         let px = x * 2 + dx;
                         let py = y * 4 + dy;
-                        let (r, g, b) = if px < frame.width && py < frame.height {
-                            frame.get(px, py)
-                        } else {
-                            (0, 0, 0)
-                        };
+                        if !frame.is_in_content(px, py) {
+                            continue;
+                        }
+                        let (r, g, b) = frame.get(px, py);
                         let mut luma = rgb_luma(r, g, b);
                         if invert {
                             luma = 1.0 - luma;
                         }
                         let threshold = BAYER_4X4[py & 3][px & 3];
                         if luma > threshold + 0.04 {
-                            bits |= BRAILLE_BITS[dx][dy];
+                            bits |= bit;
                             r_sum += r as u32;
                             g_sum += g as u32;
                             b_sum += b as u32;
@@ -342,10 +376,14 @@ impl Renderer {
                     }
                 }
 
-                let ch = char::from_u32(0x2800 + bits as u32).unwrap_or(' ');
-                let fg = if lit > 0 {
+                let ch = if bits == 0 {
+                    ' '
+                } else {
+                    char::from_u32(0x2800 + bits as u32).unwrap_or(' ')
+                };
+                let fg = if let Some(avg_r) = r_sum.checked_div(lit) {
                     pick_color(
-                        (r_sum / lit) as u8,
+                        avg_r as u8,
                         (g_sum / lit) as u8,
                         (b_sum / lit) as u8,
                         l_sum / lit as f32,
@@ -523,4 +561,98 @@ fn color_dist(r0: u8, g0: u8, b0: u8, r1: u8, g1: u8, b1: u8) -> u32 {
     let dg = g0 as i32 - g1 as i32;
     let db = b0 as i32 - b1 as i32;
     (dr * dr + dg * dg + db * db) as u32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn braille_inverted_margins_stay_blank() {
+        // White paper with a black center dot, fitted into a wider Braille grid.
+        let mut src = Frame::new(20, 20);
+        for y in 0..20 {
+            for x in 0..20 {
+                src.set(x, y, 255, 255, 255);
+            }
+        }
+        for y in 8..12 {
+            for x in 8..12 {
+                src.set(x, y, 0, 0, 0);
+            }
+        }
+
+        let cols = 20;
+        let rows = 5;
+        let (pw, ph) = Charset::Braille.pixel_size(cols, rows);
+        let fitted = src.fit_into(pw, ph, false, Charset::Braille.cell_aspect());
+        assert!(fitted.content_rect.is_some());
+
+        let mut renderer = Renderer::new(cols, rows);
+        let mut sink = Vec::new();
+        renderer
+            .draw(&mut sink, &fitted, &Charset::Braille, ColorMode::Mono, None, true)
+            .unwrap();
+
+        // Leftmost and rightmost columns are letterbox margins and must be empty space with no bg.
+        for y in 0..rows {
+            let left = renderer.next[y * cols];
+            let right = renderer.next[y * cols + (cols - 1)];
+            assert_eq!(left.ch, ' ');
+            assert_eq!(left.fg, None);
+            assert_eq!(left.bg, None);
+            assert_eq!(right.ch, ' ');
+            assert_eq!(right.fg, None);
+            assert_eq!(right.bg, None);
+        }
+
+        // Center cell must have lit braille dots from the black square.
+        let center = renderer.next[(rows / 2) * cols + (cols / 2)];
+        assert_ne!(center.ch, ' ');
+    }
+
+    #[test]
+    fn ascii_and_blocks_margins_stay_blank() {
+        let mut src = Frame::new(10, 20);
+        for y in 0..20 {
+            for x in 0..10 {
+                src.set(x, y, 200, 100, 50);
+            }
+        }
+
+        // Ascii inverted
+        let fitted_ascii = src.fit_into(20, 10, false, Charset::Ascii.cell_aspect());
+        let mut r_ascii = Renderer::new(20, 10);
+        let mut sink = Vec::new();
+        r_ascii
+            .draw(
+                &mut sink,
+                &fitted_ascii,
+                &Charset::Ascii,
+                ColorMode::Truecolor,
+                None,
+                true,
+            )
+            .unwrap();
+        assert_eq!(r_ascii.next[0].ch, ' ');
+        assert_eq!(r_ascii.next[0].bg, None);
+
+        // Blocks truecolor
+        let (bw, bh) = Charset::Blocks.pixel_size(20, 10);
+        let fitted_blocks = src.fit_into(bw, bh, false, Charset::Blocks.cell_aspect());
+        let mut r_blocks = Renderer::new(20, 10);
+        r_blocks
+            .draw(
+                &mut sink,
+                &fitted_blocks,
+                &Charset::Blocks,
+                ColorMode::Truecolor,
+                None,
+                false,
+            )
+            .unwrap();
+        assert_eq!(r_blocks.next[0].ch, ' ');
+        assert_eq!(r_blocks.next[0].fg, None);
+        assert_eq!(r_blocks.next[0].bg, None);
+    }
 }

@@ -1,7 +1,8 @@
+# Maintainer: nyavke-abs <nyavke-abs@users.noreply.github.com>
 pkgname=tty-fx
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=1
-pkgdesc="Terminal ASCII player for video, GIFs, scenes, audio visualizer, clock, text effects, and karaoke lyrics"
+pkgdesc="Terminal ASCII/Braille player for video, GIFs, scenes, audio, clock, and lyrics"
 arch=('x86_64' 'aarch64')
 url="https://github.com/nyavke-abs/tty-fx"
 license=('MIT')
@@ -15,7 +16,7 @@ optdepends=(
 )
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('d8cb8e89ae412284b192468e304bb67a256d9481ee34afa5e22dc7ecd93b1c52')
+sha256sums=('SKIP')
 
 prepare() {
     cd "$pkgname-$pkgver"
@@ -28,6 +29,12 @@ build() {
     export RUSTUP_TOOLCHAIN=stable
     export CARGO_TARGET_DIR=target
     cargo build --frozen --release
+}
+
+check() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo test --frozen
 }
 
 package() {

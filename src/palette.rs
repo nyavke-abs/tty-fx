@@ -95,6 +95,31 @@ impl Palette {
         Ok(Self { stops: parsed })
     }
 
+    /// Warm-neutral dark-ink ramp designed for light terminal backgrounds.
+    pub fn light_neutral() -> Self {
+        Self {
+            stops: vec![
+                (112, 102, 108),
+                (82, 72, 78),
+                (52, 44, 50),
+                (24, 18, 22),
+            ],
+        }
+    }
+
+    /// Rich dark-ink ramp for built-in scenes on light terminal backgrounds.
+    pub fn for_light_scene() -> Self {
+        Self {
+            stops: vec![
+                (118, 104, 110),
+                (92, 62, 86),
+                (48, 60, 104),
+                (26, 38, 70),
+                (20, 16, 24),
+            ],
+        }
+    }
+
     pub fn sample(&self, t: f32) -> (u8, u8, u8) {
         let t = t.clamp(0.0, 1.0);
         let n = self.stops.len();
@@ -112,6 +137,34 @@ impl Palette {
             lerp_u8(b0, b1, frac),
         )
     }
+
+    /// Sample the palette, ensuring bright stops remain readable on light backgrounds.
+    pub fn sample_for_bg(&self, t: f32, light_bg: bool) -> (u8, u8, u8) {
+        let rgb = self.sample(t);
+        if light_bg {
+            adapt_for_light_bg(rgb)
+        } else {
+            rgb
+        }
+    }
+}
+
+/// Smoothly darken overly bright colors so explicit dark-oriented themes stay readable on light backgrounds.
+pub fn adapt_for_light_bg(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
+    let (r, g, b) = (rgb.0 as f32, rgb.1 as f32, rgb.2 as f32);
+    let luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+    const KNEE: f32 = 0.35;
+    const CAP: f32 = 0.44;
+    if luma <= KNEE {
+        return rgb;
+    }
+    let target = KNEE + (CAP - KNEE) * ((luma - KNEE) / (1.0 - KNEE)).clamp(0.0, 1.0);
+    let scale = target / luma;
+    (
+        (r * scale).round().clamp(0.0, 255.0) as u8,
+        (g * scale).round().clamp(0.0, 255.0) as u8,
+        (b * scale).round().clamp(0.0, 255.0) as u8,
+    )
 }
 
 fn lerp_u8(a: u8, b: u8, t: f32) -> u8 {
@@ -137,4 +190,56 @@ pub fn parse_hex(input: &str) -> Result<(u8, u8, u8), String> {
 
 fn bad_hex(input: &str) -> String {
     format!("invalid hex color '{input}', expected #rrggbb or #rgb")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn perceived_luma((r, g, b): (u8, u8, u8)) -> f32 {
+        (0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32) / 255.0
+    }
+
+    #[test]
+    fn light_palettes_stay_high_contrast_across_range() {
+        for pal in [Palette::light_neutral(), Palette::for_light_scene()] {
+            for step in 0..=20 {
+                let t = step as f32 / 20.0;
+                let luma = perceived_luma(pal.sample(t));
+                assert!(
+                    luma <= 0.45,
+                    "expected dark-ink luma <= 0.45 at t={t}, got {luma:.3}"
+                );
+            }
+            assert!(perceived_luma(pal.sample(1.0)) < 0.12);
+        }
+    }
+
+    #[test]
+    fn adapt_for_light_bg_preserves_dark_and_darkens_bright() {
+        let dark = (40, 40, 40);
+        assert_eq!(adapt_for_light_bg(dark), dark);
+
+        let white = adapt_for_light_bg((255, 255, 255));
+        assert!(perceived_luma(white) <= 0.45);
+
+        let mid = adapt_for_light_bg((160, 160, 160));
+        assert!(perceived_luma(mid) <= perceived_luma(white));
+    }
+
+    #[test]
+    fn all_themes_stay_readable_on_light_bg() {
+        for name in THEME_NAMES {
+            let pal = Palette::from_theme(name).expect("known theme");
+            for step in 0..=10 {
+                let t = step as f32 / 10.0;
+                let rgb = pal.sample_for_bg(t, true);
+                let luma = perceived_luma(rgb);
+                assert!(
+                    luma <= 0.45,
+                    "theme {name} at t={t} had too high luma {luma:.3} ({rgb:?}) on light bg"
+                );
+            }
+        }
+    }
 }

@@ -26,6 +26,7 @@ pub struct AudioOptions {
     pub color_mode: ColorMode,
     pub palette: Option<Palette>,
     pub fps: u32,
+    pub light_bg: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -461,6 +462,7 @@ pub fn run(mut opts: AudioOptions) -> Result<(), String> {
 
     let frame_time = Duration::from_secs_f64(1.0 / opts.fps.clamp(1, 120) as f64);
     let mut last_tick = Instant::now();
+    let light_default_palette = Palette::light_neutral();
 
     loop {
         let loop_start = Instant::now();
@@ -515,6 +517,11 @@ pub fn run(mut opts: AudioOptions) -> Result<(), String> {
         }
 
         let color_mode = opts.color_mode.resolve(opts.color);
+        let active_palette = opts.palette.as_ref().or(if opts.light_bg {
+            Some(&light_default_palette)
+        } else {
+            None
+        });
         draw_bars(
             &mut stdout,
             &mut out_buf,
@@ -524,8 +531,9 @@ pub fn run(mut opts: AudioOptions) -> Result<(), String> {
             bar_w,
             gap,
             style,
-            opts.palette.as_ref(),
+            active_palette,
             color_mode,
+            opts.light_bg,
         )
         .map_err(|e| format!("output error: {e}"))?;
 
@@ -550,6 +558,7 @@ fn draw_bars<W: Write>(
     style: VizStyle,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) -> io::Result<()> {
     buf.clear();
     buf.push_str("\x1b[?2026h\x1b[0m\x1b[2J");
@@ -565,9 +574,35 @@ fn draw_bars<W: Write>(
     let left_pad = cols.saturating_sub(total_w) / 2;
 
     match style {
-        VizStyle::Mirror => draw_mirror_braille(buf, cols, rows, bars, left_pad, bar_w, step, palette, mode),
-        VizStyle::Blocks => draw_vertical_bars(buf, cols, rows, bars, left_pad, bar_w, step, palette, mode, &SUB_BLOCKS),
-        VizStyle::Dots | VizStyle::Thin => draw_vertical_bars(buf, cols, rows, bars, left_pad, bar_w, step, palette, mode, &BRAILLE_UP),
+        VizStyle::Mirror => draw_mirror_braille(
+            buf, cols, rows, bars, left_pad, bar_w, step, palette, mode, light_bg,
+        ),
+        VizStyle::Blocks => draw_vertical_bars(
+            buf,
+            cols,
+            rows,
+            bars,
+            left_pad,
+            bar_w,
+            step,
+            palette,
+            mode,
+            light_bg,
+            &SUB_BLOCKS,
+        ),
+        VizStyle::Dots | VizStyle::Thin => draw_vertical_bars(
+            buf,
+            cols,
+            rows,
+            bars,
+            left_pad,
+            bar_w,
+            step,
+            palette,
+            mode,
+            light_bg,
+            &BRAILLE_UP,
+        ),
     }
 
     buf.push_str("\x1b[0m\x1b[?2026l");
@@ -586,6 +621,7 @@ fn draw_vertical_bars(
     step: usize,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
     ramp: &[char],
 ) {
     let levels = ramp.len().saturating_sub(1).max(1);
@@ -611,7 +647,7 @@ fn draw_vertical_bars(
         }
 
         let _ = write!(buf, "\x1b[{};1H", row + 1);
-        write_row_color(buf, palette, grad_t, mode);
+        write_row_color(buf, palette, grad_t, mode, light_bg);
 
         let mut cur_x = 0usize;
         for (i, &v) in bars.iter().enumerate() {
@@ -649,6 +685,7 @@ fn draw_mirror_braille(
     step: usize,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
     let half = (rows / 2).max(1);
     let levels = BRAILLE_UP.len() - 1;
@@ -676,7 +713,7 @@ fn draw_mirror_braille(
         }
 
         let _ = write!(buf, "\x1b[{};1H", row + 1);
-        write_row_color(buf, palette, grad_t, mode);
+        write_row_color(buf, palette, grad_t, mode, light_bg);
 
         let mut cur_x = 0usize;
         for (i, &v) in bars.iter().enumerate() {
@@ -707,14 +744,20 @@ fn draw_mirror_braille(
     }
 }
 
-fn write_row_color(buf: &mut String, palette: Option<&Palette>, t: f32, mode: ColorMode) {
+fn write_row_color(
+    buf: &mut String,
+    palette: Option<&Palette>,
+    t: f32,
+    mode: ColorMode,
+    light_bg: bool,
+) {
     if mode == ColorMode::Mono {
         return;
     }
     let Some(pal) = palette else {
         return;
     };
-    let (r, g, b) = pal.sample(0.15 + 0.85 * t);
+    let (r, g, b) = pal.sample_for_bg(0.15 + 0.85 * t, light_bg);
     match mode {
         ColorMode::Truecolor | ColorMode::Auto => {
             let _ = write!(buf, "\x1b[38;2;{r};{g};{b}m");
@@ -729,5 +772,50 @@ fn write_row_color(buf: &mut String, palette: Option<&Palette>, t: f32, mode: Co
             let _ = write!(buf, "\x1b[{code}m");
         }
         ColorMode::Mono => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_row_color_adapts_bright_themes_on_light_bg() {
+        let fire = Palette::from_theme("fire").expect("fire theme");
+        let mut buf = String::new();
+        write_row_color(&mut buf, Some(&fire), 1.0, ColorMode::Truecolor, true);
+        assert!(buf.starts_with("\x1b[38;2;"));
+        assert!(!buf.contains("255;255;255"), "peak fire bar should not be white on light bg");
+    }
+
+    #[test]
+    fn light_neutral_audio_bars_emit_dark_ink_contrast() {
+        let pal = Palette::light_neutral();
+        let mut out = Vec::new();
+        let mut buf = String::new();
+        draw_bars(
+            &mut out,
+            &mut buf,
+            16,
+            6,
+            &[0.3, 0.8, 1.0],
+            2,
+            1,
+            VizStyle::Dots,
+            Some(&pal),
+            ColorMode::Truecolor,
+            true,
+        )
+        .expect("draw_bars");
+        let s = String::from_utf8(out).expect("utf8");
+        assert!(s.contains("\x1b[38;2;24;18;22m"));
+    }
+
+    #[test]
+    fn mono_mode_emits_no_color_escapes() {
+        let pal = Palette::light_neutral();
+        let mut buf = String::new();
+        write_row_color(&mut buf, Some(&pal), 0.7, ColorMode::Mono, true);
+        assert!(buf.is_empty());
     }
 }

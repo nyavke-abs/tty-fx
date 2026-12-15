@@ -21,6 +21,7 @@ pub struct ClockOptions {
     pub palette: Option<Palette>,
     pub clean: bool,
     pub font: Option<String>,
+    pub light_bg: bool,
 }
 
 struct LocalDateTime {
@@ -124,6 +125,7 @@ pub fn run(mut opts: ClockOptions) -> Result<(), String> {
             dim_colon,
             opts.palette.as_ref(),
             mode,
+            opts.light_bg,
             ttf.as_ref(),
         )
         .map_err(|e| format!("output error: {e}"))?;
@@ -145,6 +147,7 @@ fn draw_clock<W: Write>(
     dim_colon: bool,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
     ttf: Option<&TrueTypeFont>,
 ) -> io::Result<()> {
     buf.clear();
@@ -183,10 +186,13 @@ fn draw_clock<W: Write>(
             dim_colon,
             palette,
             mode,
+            light_bg,
             font,
         )
     } else {
-        draw_pixel_clock(buf, cols, area_rows, &time_str, dim_colon, palette, mode)
+        draw_pixel_clock(
+            buf, cols, area_rows, &time_str, dim_colon, palette, mode, light_bg,
+        )
     };
 
     if date_visible {
@@ -200,12 +206,12 @@ fn draw_clock<W: Write>(
         let date_row = (drawn_bot_row + 2).min(rows.saturating_sub(1));
         let len = sub.chars().count();
         let col = cols.saturating_sub(len) / 2;
-        let dim = resolve_dim_fg(mode);
+        let dim = resolve_dim_fg(mode, light_bg);
         let _ = write!(buf, "\x1b[{};{}H{dim}{sub}\x1b[0m", date_row + 1, col + 1);
     } else if let Some(s) = suffix {
         let sub_row = (drawn_bot_row + 1).min(rows.saturating_sub(1));
         let col = cols.saturating_sub(s.len()) / 2;
-        let dim = resolve_dim_fg(mode);
+        let dim = resolve_dim_fg(mode, light_bg);
         let _ = write!(buf, "\x1b[{};{}H{dim}{s}\x1b[0m", sub_row + 1, col + 1);
     }
 
@@ -223,13 +229,16 @@ fn draw_ttf_clock(
     dim_colon: bool,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
     ttf: &TrueTypeFont,
 ) -> usize {
     let canvas_w = cols * 2;
     let canvas_h = area_rows * 4;
     let max_dot_w = cols.saturating_sub(4) * 2;
     if max_dot_w < 24 || canvas_h < 16 {
-        return draw_small_clock(buf, cols, area_rows, time_str, dim_colon, palette, mode);
+        return draw_small_clock(
+            buf, cols, area_rows, time_str, dim_colon, palette, mode, light_bg,
+        );
     }
 
     let max_px = ((canvas_h as f32) * 0.78).round().clamp(14.0, 56.0) as usize;
@@ -270,7 +279,9 @@ fn draw_ttf_clock(
     }
 
     let Some((glyphs, digit_slot, colon_slot, line_h)) = chosen else {
-        return draw_small_clock(buf, cols, area_rows, time_str, dim_colon, palette, mode);
+        return draw_small_clock(
+            buf, cols, area_rows, time_str, dim_colon, palette, mode, light_bg,
+        );
     };
 
     let total_w: usize = glyphs
@@ -317,6 +328,7 @@ fn draw_ttf_clock(
         span_cols,
         palette,
         mode,
+        light_bg,
     );
 
     (start_y + line_h).div_ceil(4)
@@ -332,10 +344,11 @@ fn flush_clock_braille(
     span_cols: usize,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
     let canvas_w = cols * 2;
-    let dim_fg = resolve_dim_fg(mode);
-    let solid_white = resolve_white_fg(mode);
+    let dim_fg = resolve_dim_fg(mode, light_bg);
+    let primary_fg = resolve_primary_fg(mode);
 
     for row in 0..area_rows {
         let py_base = row * 4;
@@ -362,7 +375,7 @@ fn flush_clock_braille(
                     }
                 } else if let Some(pal) = palette {
                     let t = (col.saturating_sub(min_col) as f32 / span_cols as f32).clamp(0.0, 1.0);
-                    let rgb = pal.sample(0.25 + 0.72 * t);
+                    let rgb = pal.sample_for_bg(0.25 + 0.72 * t, light_bg);
                     let key = (2, rgb.0, rgb.1, rgb.2);
                     if prev_key != Some(key) {
                         write_rgb_bold(buf, rgb, mode);
@@ -372,7 +385,7 @@ fn flush_clock_braille(
                     let key = (3, 0, 0, 0);
                     if prev_key != Some(key) {
                         buf.push_str("\x1b[0m");
-                        buf.push_str(solid_white);
+                        buf.push_str(primary_fg);
                         prev_key = Some(key);
                     }
                 }
@@ -412,6 +425,7 @@ fn draw_pixel_clock(
     dim_colon: bool,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) -> usize {
     let chars: Vec<char> = time_str.chars().collect();
     let px_h = area_rows * 2;
@@ -421,7 +435,9 @@ fn draw_pixel_clock(
     } else if chars.len() * (GLYPH_W + 1) <= cols.saturating_sub(2) && GLYPH_H <= px_h {
         1
     } else {
-        return draw_small_clock(buf, cols, area_rows, time_str, dim_colon, palette, mode);
+        return draw_small_clock(
+            buf, cols, area_rows, time_str, dim_colon, palette, mode, light_bg,
+        );
     };
 
     let total_w = (chars.len() * (GLYPH_W + 1) - 1) * scale;
@@ -455,8 +471,8 @@ fn draw_pixel_clock(
         }
     }
 
-    let dim_fg = resolve_dim_fg(mode);
-    let white_fg = resolve_white_fg(mode);
+    let dim_fg = resolve_dim_fg(mode, light_bg);
+    let primary_fg = resolve_primary_fg(mode);
 
     for row in 0..area_rows {
         let py0 = row * 2;
@@ -483,10 +499,10 @@ fn draw_pixel_clock(
                 } else if let Some(pal) = palette {
                     let frac = (x.saturating_sub(start_x) as f32 / total_w.max(1) as f32)
                         .clamp(0.0, 1.0);
-                    write_rgb_bold(buf, pal.sample(0.25 + 0.72 * frac), mode);
+                    write_rgb_bold(buf, pal.sample_for_bg(0.25 + 0.72 * frac, light_bg), mode);
                 } else {
                     buf.push_str("\x1b[0m");
-                    buf.push_str(white_fg);
+                    buf.push_str(primary_fg);
                 }
                 let glyph = match (t != 0, b != 0) {
                     (true, true) => '█',
@@ -513,12 +529,13 @@ fn draw_small_clock(
     dim_colon: bool,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) -> usize {
     let row = area_rows / 2;
     let len = time_str.chars().count();
     let col = cols.saturating_sub(len) / 2;
-    let dim_fg = resolve_dim_fg(mode);
-    let white_fg = resolve_white_fg(mode);
+    let dim_fg = resolve_dim_fg(mode, light_bg);
+    let primary_fg = resolve_primary_fg(mode);
     let _ = write!(buf, "\x1b[{};{}H", row + 1, col + 1);
     for (i, ch) in time_str.chars().enumerate() {
         if ch == ':' && dim_colon {
@@ -526,10 +543,10 @@ fn draw_small_clock(
             buf.push_str(dim_fg);
         } else if let Some(pal) = palette {
             let t = i as f32 / len.max(1) as f32;
-            write_rgb_bold(buf, pal.sample(0.25 + 0.72 * t), mode);
+            write_rgb_bold(buf, pal.sample_for_bg(0.25 + 0.72 * t, light_bg), mode);
         } else {
             buf.push_str("\x1b[0m");
-            buf.push_str(white_fg);
+            buf.push_str(primary_fg);
         }
         buf.push(ch);
     }
@@ -555,12 +572,20 @@ fn write_rgb_bold(buf: &mut String, rgb: (u8, u8, u8), mode: ColorMode) {
     }
 }
 
-fn resolve_white_fg(_mode: ColorMode) -> &'static str {
+fn resolve_primary_fg(_mode: ColorMode) -> &'static str {
     "\x1b[1m"
 }
 
-fn resolve_dim_fg(_mode: ColorMode) -> &'static str {
-    "\x1b[2m"
+fn resolve_dim_fg(mode: ColorMode, light_bg: bool) -> &'static str {
+    if !light_bg {
+        return "\x1b[2m";
+    }
+    match mode {
+        ColorMode::Truecolor | ColorMode::Auto => "\x1b[38;2;122;112;116m",
+        ColorMode::Ansi256 => "\x1b[38;5;243m",
+        ColorMode::Ansi16 => "\x1b[90m",
+        ColorMode::Mono => "\x1b[2m",
+    }
 }
 
 // Read local UTC offset from system date to avoid pulling chrono/libc.
@@ -623,4 +648,56 @@ fn civil_from_days(z: i64) -> (i32, u32, u32) {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = y + if m <= 2 { 1 } else { 0 };
     (year as i32, m as u32, d as u32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clock_light_bg_uses_readable_dim_and_native_bold() {
+        assert_eq!(resolve_primary_fg(ColorMode::Truecolor), "\x1b[1m");
+        assert_eq!(
+            resolve_dim_fg(ColorMode::Truecolor, true),
+            "\x1b[38;2;122;112;116m"
+        );
+        assert_eq!(resolve_dim_fg(ColorMode::Truecolor, false), "\x1b[2m");
+    }
+
+    #[test]
+    fn draw_clock_on_light_bg_avoids_white_washout() {
+        let dt = LocalDateTime {
+            year: 2026,
+            month: 12,
+            day: 15,
+            weekday: 1,
+            hour: 12,
+            minute: 34,
+            second: 56,
+            half_sec: true,
+        };
+        let fire = Palette::from_theme("fire").expect("fire");
+        let mut out = Vec::new();
+        let mut buf = String::new();
+        draw_clock(
+            &mut out,
+            &mut buf,
+            80,
+            24,
+            &dt,
+            true,
+            true,
+            false,
+            true,
+            Some(&fire),
+            ColorMode::Truecolor,
+            true,
+            None,
+        )
+        .expect("draw_clock");
+        let s = String::from_utf8(out).expect("utf8");
+        assert!(!s.contains("255;255;255"));
+        assert!(!s.contains("\x1b[97m"));
+        assert!(s.contains("\x1b[38;2;122;112;116m"));
+    }
 }

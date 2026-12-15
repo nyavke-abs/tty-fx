@@ -3,6 +3,7 @@ pub struct Frame {
     pub width: usize,
     pub height: usize,
     pub pixels: Vec<u8>,
+    pub content_rect: Option<(usize, usize, usize, usize)>,
 }
 
 impl Frame {
@@ -11,6 +12,7 @@ impl Frame {
             width,
             height,
             pixels: vec![0; width * height * 3],
+            content_rect: None,
         }
     }
 
@@ -19,6 +21,7 @@ impl Frame {
             width,
             height,
             pixels,
+            content_rect: None,
         }
     }
 
@@ -26,10 +29,23 @@ impl Frame {
         self.width = width;
         self.height = height;
         self.pixels.resize(width * height * 3, 0);
+        self.content_rect = None;
     }
 
     pub fn clear(&mut self) {
         self.pixels.fill(0);
+        self.content_rect = None;
+    }
+
+    #[inline]
+    pub fn is_in_content(&self, x: usize, y: usize) -> bool {
+        if x >= self.width || y >= self.height {
+            return false;
+        }
+        match self.content_rect {
+            Some((x0, y0, x1, y1)) => x >= x0 && x < x1 && y >= y0 && y < y1,
+            None => true,
+        }
     }
 
     #[inline]
@@ -104,16 +120,24 @@ impl Frame {
                         count += 1;
                     }
                 }
-                if count > 0 {
+                if let Some(r) = r_sum.checked_div(count) {
                     out.set(
                         dx,
                         dy,
-                        (r_sum / count) as u8,
+                        r as u8,
                         (g_sum / count) as u8,
                         (b_sum / count) as u8,
                     );
                 }
             }
+        }
+
+        let x0 = off_x.clamp(0, dst_w as isize) as usize;
+        let y0 = off_y.clamp(0, dst_h as isize) as usize;
+        let x1 = (off_x + draw_w).clamp(0, dst_w as isize) as usize;
+        let y1 = (off_y + draw_h).clamp(0, dst_h as isize) as usize;
+        if x0 > 0 || y0 > 0 || x1 < dst_w || y1 < dst_h {
+            out.content_rect = Some((x0, y0, x1, y1));
         }
 
         out
@@ -123,4 +147,34 @@ impl Frame {
 #[inline]
 pub fn rgb_luma(r: u8, g: u8, b: u8) -> f32 {
     (0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32) / 255.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fit_into_sets_content_rect_for_pillarbox_and_letterbox() {
+        let mut src = Frame::new(100, 100);
+        for y in 0..100 {
+            for x in 0..100 {
+                src.set(x, y, 255, 255, 255);
+            }
+        }
+
+        // Wide target -> pillarbox margins on left and right.
+        let fitted = src.fit_into(80, 20, false, 1.0);
+        assert_eq!(fitted.content_rect, Some((30, 0, 50, 20)));
+        assert!(!fitted.is_in_content(0, 10));
+        assert!(!fitted.is_in_content(29, 10));
+        assert!(fitted.is_in_content(30, 10));
+        assert!(fitted.is_in_content(49, 10));
+        assert!(!fitted.is_in_content(50, 10));
+
+        // Fill mode -> no letterbox margins.
+        let filled = src.fit_into(80, 20, true, 1.0);
+        assert_eq!(filled.content_rect, None);
+        assert!(filled.is_in_content(0, 10));
+        assert!(filled.is_in_content(79, 10));
+    }
 }

@@ -1,4 +1,4 @@
-.TH TTY-FX 1 "2026-12-14" "tty-fx 0.1.1" "User Commands"
+.TH TTY-FX 1 "2026-12-15" "tty-fx 0.2.0" "User Commands"
 .SH NAME
 tty-fx \- terminal ASCII player for video, GIFs, images, visual scenes, and synced song lyrics
 .SH SYNOPSIS
@@ -25,9 +25,11 @@ tty-fx \- terminal ASCII player for video, GIFs, images, visual scenes, and sync
 .SH DESCRIPTION
 .B tty-fx
 renders video files, animated GIFs, static images, and built-in procedural scenes directly in the terminal.
-Color depth adapts automatically to the terminal (truecolor, 256-color, 16-color ANSI, or monochrome when
+It detects light and dark terminal backgrounds automatically (via OSC 11 and
+.BR COLORFGBG ),
+adapts color depth (truecolor, 256-color, 16-color ANSI, or monochrome when
 .B NO_COLOR
-is set or on dumb terminals). Use
+is set or on dumb terminals), and selects the optimal renderer for each media file (Braille with native ink for lineart, truecolor half-blocks for colorful photos and video, with clean letterbox margins). Use
 .B \-\-mono
 for classic black-and-white ASCII.
 .PP
@@ -142,6 +144,9 @@ Target frame rate (1 to 120, default 30).
 .TP
 .BR \-i ", " \-\-invert
 Invert luminance mapping.
+.TP
+.B \-\-no\-invert
+Disable automatic brightness inversion for light-background media.
 .TP
 .B \-\-fill
 Crop media to fill the entire terminal without black bars.
@@ -263,10 +268,10 @@ or
 .B \-\-gradient
 is passed explicitly.
 .TP
-.BR COLORTERM ", " TERM
+.BR COLORTERM ", " TERM ", " COLORFGBG
 Used by
 .B \-\-color\-mode auto
-to detect truecolor, 256-color, or 16-color terminals.
+and automatic terminal theme detection to identify color depth and light/dark terminal backgrounds.
 .SH AUTHOR
 tty-fx contributors.
 .SH LICENSE

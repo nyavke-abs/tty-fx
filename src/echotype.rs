@@ -76,6 +76,7 @@ pub struct EchoTypeOptions {
     pub palette: Option<Palette>,
     pub clean: bool,
     pub font: Option<String>,
+    pub light_bg: bool,
 }
 
 pub fn run(mut opts: EchoTypeOptions) -> Result<(), String> {
@@ -758,7 +759,7 @@ fn draw_karaoke_screen<W: Write>(
     if show_chrome {
         let state = if playing { ">" } else { "||" };
         let title_line = truncate_chars(&format!("{state} {header}"), cols.saturating_sub(4));
-        write_centered_dim(&mut buf, 0, cols, &title_line);
+        write_centered_dim(&mut buf, 0, cols, &title_line, mode, opts.light_bg);
     }
 
     let area_top = if show_chrome { 2 } else { 0 };
@@ -778,6 +779,7 @@ fn draw_karaoke_screen<W: Write>(
                     progress,
                     opts.palette.as_ref(),
                     mode,
+                    opts.light_bg,
                     ttf,
                 );
             } else {
@@ -800,12 +802,20 @@ fn draw_karaoke_screen<W: Write>(
                     intro_prog,
                     opts.palette.as_ref(),
                     mode,
+                    opts.light_bg,
                     ttf,
                 );
             }
         }
         None => {
-            write_centered_dim(&mut buf, rows / 2, cols, "lyrics not found for this track");
+            write_centered_dim(
+                &mut buf,
+                rows / 2,
+                cols,
+                "lyrics not found for this track",
+                mode,
+                opts.light_bg,
+            );
         }
     }
 
@@ -821,7 +831,14 @@ fn draw_karaoke_screen<W: Write>(
         if offset.abs() >= 0.01 {
             footer.push_str(&format!("  ({offset:+.2}s)"));
         }
-        write_centered_dim(&mut buf, rows.saturating_sub(1), cols, &footer);
+        write_centered_dim(
+            &mut buf,
+            rows.saturating_sub(1),
+            cols,
+            &footer,
+            mode,
+            opts.light_bg,
+        );
     }
 
     buf.push_str("\x1b[0m\x1b[?2026l");
@@ -989,17 +1006,22 @@ fn draw_big_karaoke(
     progress: f64,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
     ttf: Option<&TrueTypeFont>,
 ) {
     if let Some(font) = ttf {
-        draw_ttf_karaoke(buf, cols, area_top, area_rows, text, progress, palette, mode, font);
+        draw_ttf_karaoke(
+            buf, cols, area_top, area_rows, text, progress, palette, mode, light_bg, font,
+        );
         return;
     }
 
     let px_w = cols.saturating_sub(2);
     let px_h = area_rows * 2;
     if px_w < GLYPH_W || px_h < GLYPH_H {
-        draw_small_fallback(buf, area_top, area_rows, cols, text, progress, palette, mode);
+        draw_small_fallback(
+            buf, area_top, area_rows, cols, text, progress, palette, mode, light_bg,
+        );
         return;
     }
 
@@ -1008,7 +1030,18 @@ fn draw_big_karaoke(
 
     let fits_single_2x = line_pixel_width_len(total_chars, 2) <= px_w && GLYPH_H * 2 <= px_h;
     if fits_single_2x {
-        render_wrapped_block(buf, cols, area_top, area_rows, &[text.to_string()], 2, progress, palette, mode);
+        render_wrapped_block(
+            buf,
+            cols,
+            area_top,
+            area_rows,
+            &[text.to_string()],
+            2,
+            progress,
+            palette,
+            mode,
+            light_bg,
+        );
         return;
     }
 
@@ -1018,14 +1051,21 @@ fn draw_big_karaoke(
         let gap_y = 2;
         let per_page = ((px_h + gap_y) / (GLYPH_H + gap_y)).max(1);
         if wrapped.len() <= per_page {
-            render_wrapped_block(buf, cols, area_top, area_rows, &wrapped, 1, progress, palette, mode);
+            render_wrapped_block(
+                buf, cols, area_top, area_rows, &wrapped, 1, progress, palette, mode, light_bg,
+            );
         } else {
-            render_pixel_paged(buf, cols, area_top, area_rows, &wrapped, per_page, progress, palette, mode);
+            render_pixel_paged(
+                buf, cols, area_top, area_rows, &wrapped, per_page, progress, palette, mode,
+                light_bg,
+            );
         }
         return;
     }
 
-    draw_small_fallback(buf, area_top, area_rows, cols, text, progress, palette, mode);
+    draw_small_fallback(
+        buf, area_top, area_rows, cols, text, progress, palette, mode, light_bg,
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1038,6 +1078,7 @@ fn draw_ttf_karaoke(
     progress: f64,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
     ttf: &TrueTypeFont,
 ) {
     let canvas_w = cols * 2;
@@ -1045,7 +1086,9 @@ fn draw_ttf_karaoke(
     let margin = if cols >= 24 { 4 } else { 2 };
     let max_dot_w = cols.saturating_sub(margin) * 2;
     if max_dot_w < 20 || canvas_h < 16 {
-        draw_small_fallback(buf, area_top, area_rows, cols, text, progress, palette, mode);
+        draw_small_fallback(
+            buf, area_top, area_rows, cols, text, progress, palette, mode, light_bg,
+        );
         return;
     }
 
@@ -1071,6 +1114,7 @@ fn draw_ttf_karaoke(
                 if !had_split {
                     render_ttf_lines(
                         buf, cols, area_top, area_rows, &rasters, gap_y, progress, palette, mode,
+                        light_bg,
                     );
                     return;
                 }
@@ -1087,13 +1131,13 @@ fn draw_ttf_karaoke(
 
     if let Some((rasters, gap_y)) = split_fallback {
         render_ttf_lines(
-            buf, cols, area_top, area_rows, &rasters, gap_y, progress, palette, mode,
+            buf, cols, area_top, area_rows, &rasters, gap_y, progress, palette, mode, light_bg,
         );
         return;
     }
 
     render_ttf_paged(
-        buf, cols, area_top, area_rows, text, max_dot_w, progress, palette, mode, ttf,
+        buf, cols, area_top, area_rows, text, max_dot_w, progress, palette, mode, light_bg, ttf,
     );
 }
 
@@ -1170,6 +1214,7 @@ fn render_ttf_lines(
     progress: f64,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
     let canvas_w = cols * 2;
     let canvas_h = area_rows * 4;
@@ -1204,7 +1249,7 @@ fn render_ttf_lines(
         swept_before += raster.width;
     }
 
-    flush_braille_canvas(buf, &canvas, cols, area_top, area_rows, palette, mode);
+    flush_braille_canvas(buf, &canvas, cols, area_top, area_rows, palette, mode, light_bg);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1218,6 +1263,7 @@ fn render_ttf_paged(
     progress: f64,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
     ttf: &TrueTypeFont,
 ) {
     let canvas_h = area_rows * 4;
@@ -1273,9 +1319,11 @@ fn render_ttf_paged(
         local_p,
         palette,
         mode,
+        light_bg,
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn flush_braille_canvas(
     buf: &mut String,
     canvas: &[u8],
@@ -1284,9 +1332,10 @@ fn flush_braille_canvas(
     area_rows: usize,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
-    let sung_fg = resolve_active_fg(palette, mode);
-    let dim_fg = resolve_dim_fg(mode);
+    let sung_fg = resolve_active_fg(palette, mode, light_bg);
+    let dim_fg = resolve_dim_fg(mode, light_bg);
     let canvas_w = cols * 2;
 
     use std::fmt::Write as _;
@@ -1357,6 +1406,7 @@ fn render_wrapped_block(
     progress: f64,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
     let line_h = GLYPH_H * scale;
     let gap_y = scale * 2;
@@ -1409,7 +1459,9 @@ fn render_wrapped_block(
         swept_before += rw;
     }
 
-    flush_karaoke_canvas(buf, &canvas, canvas_w, area_top, area_rows, palette, mode);
+    flush_karaoke_canvas(
+        buf, &canvas, canvas_w, area_top, area_rows, palette, mode, light_bg,
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1423,6 +1475,7 @@ fn render_pixel_paged(
     progress: f64,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
     let total_chars: usize = wrapped.iter().map(|l| l.chars().count()).sum::<usize>().max(1);
     let target = total_chars as f64 * progress.clamp(0.0, 1.0);
@@ -1434,13 +1487,16 @@ fn render_pixel_paged(
         let pw = cw as f64;
         if before + pw >= target || idx + 1 == chunks.len() {
             let local_p = ((target - before) / pw).clamp(0.0, 1.0);
-            render_wrapped_block(buf, cols, area_top, area_rows, chunk, 1, local_p, palette, mode);
+            render_wrapped_block(
+                buf, cols, area_top, area_rows, chunk, 1, local_p, palette, mode, light_bg,
+            );
             return;
         }
         before += pw;
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn flush_karaoke_canvas(
     buf: &mut String,
     canvas: &[u8],
@@ -1449,11 +1505,12 @@ fn flush_karaoke_canvas(
     area_rows: usize,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
-    let sung_fg = resolve_active_fg(palette, mode);
-    let sung_bg = resolve_active_bg(palette, mode);
-    let dim_fg = resolve_dim_fg(mode);
-    let dim_bg = "\x1b[100m";
+    let sung_fg = resolve_active_fg(palette, mode, light_bg);
+    let sung_bg = resolve_active_bg(palette, mode, light_bg);
+    let dim_fg = resolve_dim_fg(mode, light_bg);
+    let dim_bg = resolve_dim_bg(mode, light_bg);
 
     use std::fmt::Write as _;
     for row in 0..area_rows {
@@ -1515,7 +1572,7 @@ fn line_pixel_width_len(chars_count: usize, scale: usize) -> usize {
     }
 }
 
-fn resolve_active_fg(palette: Option<&Palette>, mode: ColorMode) -> String {
+fn resolve_active_fg(palette: Option<&Palette>, mode: ColorMode, light_bg: bool) -> String {
     if mode == ColorMode::Mono {
         return "\x1b[1m".to_string();
     }
@@ -1523,7 +1580,7 @@ fn resolve_active_fg(palette: Option<&Palette>, mode: ColorMode) -> String {
         // Without a theme, use native bold terminal color so text works on both dark and light backgrounds.
         return "\x1b[1m".to_string();
     };
-    let (r, g, b) = pal.sample(0.90);
+    let (r, g, b) = pal.sample_for_bg(0.90, light_bg);
     match mode {
         ColorMode::Truecolor | ColorMode::Auto => format!("\x1b[1;38;2;{r};{g};{b}m"),
         ColorMode::Ansi256 => format!("\x1b[1;38;5;{}m", rgb_to_ansi256(r, g, b)),
@@ -1536,18 +1593,51 @@ fn resolve_active_fg(palette: Option<&Palette>, mode: ColorMode) -> String {
     }
 }
 
-fn resolve_dim_fg(_mode: ColorMode) -> &'static str {
-    "\x1b[2m"
+fn resolve_dim_fg(mode: ColorMode, light_bg: bool) -> &'static str {
+    if !light_bg {
+        return "\x1b[2m";
+    }
+    match mode {
+        ColorMode::Truecolor | ColorMode::Auto => "\x1b[38;2;126;116;120m",
+        ColorMode::Ansi256 => "\x1b[38;5;244m",
+        ColorMode::Ansi16 => "\x1b[90m",
+        ColorMode::Mono => "\x1b[2m",
+    }
 }
 
-fn resolve_active_bg(palette: Option<&Palette>, mode: ColorMode) -> String {
+fn resolve_dim_bg(mode: ColorMode, light_bg: bool) -> &'static str {
+    if light_bg {
+        match mode {
+            ColorMode::Truecolor | ColorMode::Auto => "\x1b[48;2;126;116;120m",
+            ColorMode::Ansi256 => "\x1b[48;5;244m",
+            ColorMode::Ansi16 | ColorMode::Mono => "\x1b[100m",
+        }
+    } else {
+        match mode {
+            ColorMode::Truecolor | ColorMode::Auto => "\x1b[48;2;96;96;104m",
+            ColorMode::Ansi256 => "\x1b[48;5;242m",
+            ColorMode::Ansi16 | ColorMode::Mono => "\x1b[100m",
+        }
+    }
+}
+
+fn resolve_active_bg(palette: Option<&Palette>, mode: ColorMode, light_bg: bool) -> String {
+    let default_bg = if light_bg {
+        match mode {
+            ColorMode::Truecolor | ColorMode::Auto => "\x1b[48;2;36;30;34m",
+            ColorMode::Ansi256 => "\x1b[48;5;235m",
+            ColorMode::Ansi16 | ColorMode::Mono => "\x1b[40m",
+        }
+    } else {
+        "\x1b[107m"
+    };
     if mode == ColorMode::Mono {
-        return "\x1b[107m".to_string();
+        return default_bg.to_string();
     }
     let Some(pal) = palette else {
-        return "\x1b[107m".to_string();
+        return default_bg.to_string();
     };
-    let (r, g, b) = pal.sample(0.88);
+    let (r, g, b) = pal.sample_for_bg(0.88, light_bg);
     match mode {
         ColorMode::Truecolor | ColorMode::Auto => format!("\x1b[48;2;{r};{g};{b}m"),
         ColorMode::Ansi256 => format!("\x1b[48;5;{}m", rgb_to_ansi256(r, g, b)),
@@ -1556,7 +1646,7 @@ fn resolve_active_bg(palette: Option<&Palette>, mode: ColorMode) -> String {
             let code = if idx < 8 { 40 + idx } else { 100 + (idx - 8) };
             format!("\x1b[{code}m")
         }
-        ColorMode::Mono => "\x1b[107m".to_string(),
+        ColorMode::Mono => default_bg.to_string(),
     }
 }
 
@@ -1570,6 +1660,7 @@ fn draw_small_fallback(
     progress: f64,
     palette: Option<&Palette>,
     mode: ColorMode,
+    light_bg: bool,
 ) {
     use std::fmt::Write as _;
     let max_w = cols.saturating_sub(4).max(8);
@@ -1577,8 +1668,8 @@ fn draw_small_fallback(
     let total_chars: usize = wrapped.iter().map(|l| l.chars().count()).sum();
     let total_lit = ((total_chars as f64 * progress).round() as usize).min(total_chars);
     let start_y = area_top + area_rows.saturating_sub(wrapped.len()) / 2;
-    let active = resolve_active_fg(palette, mode);
-    let dim = resolve_dim_fg(mode);
+    let active = resolve_active_fg(palette, mode, light_bg);
+    let dim = resolve_dim_fg(mode, light_bg);
 
     let mut seen = 0usize;
     for (i, line) in wrapped.iter().enumerate() {
@@ -1614,13 +1705,26 @@ fn draw_status_screen<W: Write>(
     rows: usize,
     header: &str,
     message: &str,
-    _opts: &EchoTypeOptions,
+    opts: &EchoTypeOptions,
 ) -> io::Result<()> {
     let mut buf = String::with_capacity(512);
     buf.push_str("\x1b[?2026h\x1b[0m\x1b[2J");
     let mid = rows / 2;
-    write_centered_bold(&mut buf, mid.saturating_sub(1), cols, &truncate_chars(header, cols.saturating_sub(4)));
-    write_centered_dim(&mut buf, mid + 1, cols, &truncate_chars(message, cols.saturating_sub(4)));
+    let mode = opts.color_mode.resolve(opts.color);
+    write_centered_bold(
+        &mut buf,
+        mid.saturating_sub(1),
+        cols,
+        &truncate_chars(header, cols.saturating_sub(4)),
+    );
+    write_centered_dim(
+        &mut buf,
+        mid + 1,
+        cols,
+        &truncate_chars(message, cols.saturating_sub(4)),
+        mode,
+        opts.light_bg,
+    );
     buf.push_str("\x1b[0m\x1b[?2026l");
     writer.write_all(buf.as_bytes())?;
     writer.flush()
@@ -1630,14 +1734,22 @@ fn write_centered_bold(buf: &mut String, row: usize, cols: usize, text: &str) {
     use std::fmt::Write as _;
     let len = text.chars().count();
     let col = cols.saturating_sub(len) / 2;
-    let _ = write!(buf, "\x1b[{};{}H\x1b[0m\x1b[1;97m{text}\x1b[0m", row + 1, col + 1);
+    let _ = write!(buf, "\x1b[{};{}H\x1b[0m\x1b[1m{text}\x1b[0m", row + 1, col + 1);
 }
 
-fn write_centered_dim(buf: &mut String, row: usize, cols: usize, text: &str) {
+fn write_centered_dim(
+    buf: &mut String,
+    row: usize,
+    cols: usize,
+    text: &str,
+    mode: ColorMode,
+    light_bg: bool,
+) {
     use std::fmt::Write as _;
     let len = text.chars().count();
     let col = cols.saturating_sub(len) / 2;
-    let _ = write!(buf, "\x1b[{};{}H\x1b[0m\x1b[90m{text}\x1b[0m", row + 1, col + 1);
+    let dim = resolve_dim_fg(mode, light_bg);
+    let _ = write!(buf, "\x1b[{};{}H\x1b[0m{dim}{text}\x1b[0m", row + 1, col + 1);
 }
 
 fn wrap_text(text: &str, max_width: usize) -> Vec<String> {
@@ -1807,4 +1919,48 @@ fn parse_lrc_timestamp(tag: &str) -> Option<f64> {
     let mins: f64 = min_s.trim().parse().ok()?;
     let secs: f64 = sec_s.trim().parse().ok()?;
     Some(mins * 60.0 + secs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn echotype_light_bg_avoids_white_bg_and_bright_white_fg() {
+        for mode in [
+            ColorMode::Truecolor,
+            ColorMode::Ansi256,
+            ColorMode::Ansi16,
+            ColorMode::Mono,
+        ] {
+            let bg = resolve_active_bg(None, mode, true);
+            assert!(
+                !bg.contains("107m"),
+                "light_bg active_bg must not emit bright white 107m: {bg}"
+            );
+        }
+
+        let mut header = String::new();
+        write_centered_bold(&mut header, 0, 40, "tty-fx echotype");
+        assert!(!header.contains("97m"));
+        assert!(header.contains("\x1b[1m"));
+    }
+
+    #[test]
+    fn echotype_pixel_fallback_uses_dark_ink_on_light_bg() {
+        // 4 cols x 2 pixel rows (1 terminal row) with mixed (1, 2) and (2, 1) cells.
+        let canvas = vec![2, 1, 2, 0, 1, 2, 2, 0];
+        let mut buf = String::new();
+        flush_karaoke_canvas(&mut buf, &canvas, 4, 0, 1, None, ColorMode::Truecolor, true);
+        assert!(!buf.contains("107m"));
+        assert!(buf.contains("\x1b[48;2;36;30;34m"));
+        assert!(buf.contains("\x1b[38;2;126;116;120m"));
+    }
+
+    #[test]
+    fn echotype_explicit_theme_stays_readable_on_light_bg() {
+        let fire = Palette::from_theme("fire").expect("fire");
+        let fg = resolve_active_fg(Some(&fire), ColorMode::Truecolor, true);
+        assert!(!fg.contains("255;255;255"));
+    }
 }

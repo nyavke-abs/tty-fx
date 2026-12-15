@@ -2,7 +2,7 @@
 
 Single-binary Rust terminal tool for video, GIFs, images, procedural ASCII scenes, animated text effects, a digital clock, live synced karaoke lyrics, and a `cava`-style audio visualizer.
 
-Without `-t` or `-g`, `tty-fx` inherits your terminal's native foreground palette and adapts color depth automatically (truecolor, 256-color, 16-color ANSI, or monochrome when `NO_COLOR` is set). Pass `--mono` for classic black-and-white ASCII.
+Without flags, `tty-fx` automatically detects light and dark terminal backgrounds (via OSC 11 and `COLORFGBG`), adapts color depth (truecolor, 256-color, 16-color ANSI, or monochrome when `NO_COLOR` is set), and picks the best renderer for each file (Braille with native ink for lineart, truecolor half-blocks for photos and video, with clean letterbox margins). Pass `--mono` for classic black-and-white ASCII.
 
 ## Demos
 
@@ -20,6 +20,12 @@ Without `-t` or `-g`, `tty-fx` inherits your terminal's native foreground palett
 
 ```sh
 cargo install tty-fx
+```
+
+Or install the prebuilt Linux `x86_64` binary with [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall):
+
+```sh
+cargo binstall tty-fx
 ```
 
 ### Prebuilt binary
@@ -58,12 +64,17 @@ man tty-fx
 
 Accepts local files and direct HTTP/HTTPS URLs. Images (`png`, `jpg`, `webp`, `bmp`) and GIFs decode natively in Rust; video formats (`mp4`, `webm`, `mkv`, `mov`, `avi`) stream through system `ffmpeg`.
 
+With zero flags, `tty-fx` profiles the media automatically: monochrome or light-background lineart renders in crisp Braille with native ink (auto-inverting light canvases when needed), while colorful photos, GIFs, and videos use truecolor half-blocks with clean letterbox margins. Explicit flags (`-m`, `--color`, `--mono`, `-i`, `--no-invert`, `--fill`) always override auto-detection.
+
 ```sh
+tty-fx art.gif
+tty-fx photo.png
 tty-fx photo.png -m braille
 tty-fx photo.png -m blocks --fill
 tty-fx clip.mp4
 tty-fx https://example.org/loop.gif -m blocks
 tty-fx --mono clip.mp4
+tty-fx --no-invert art.gif
 tty-fx --fill --once video.webm
 ```
 
@@ -129,7 +140,7 @@ tty-fx audio --source alsa_output.pci.analog-stereo.monitor
 
 ## Colors and themes
 
-Without `-t` or `-g`, `text`, `clock`, `audio`, and `echotype` use your terminal's native foreground and dim attributes, so they work on both dark and light themes.
+Without `-t` or `-g`, `tty-fx` detects light and dark terminal backgrounds (OSC 11 with `COLORFGBG` fallback) and adjusts contrast automatically across scenes, media, `text`, `clock`, `audio`, and `echotype`. Explicit themes also adapt to remain readable on light terminals.
 
 Built-in themes (`-t`): `gruvbox`, `catppuccin`, `nord`, `amber`, `phosphor`, `fire`, `ocean`.
 
@@ -148,6 +159,7 @@ Custom gradients take a comma-separated hex list (`-g "#ff2200,#ffee00"`). Passi
 | `-g`, `--gradient <HEX,...>` | Custom comma-separated hex gradient |
 | `-f`, `--fps <N>` | Frame rate from 1 to 120 (default 30, 60 in `audio`) |
 | `-i`, `--invert` | Invert brightness |
+| `--no-invert` | Disable automatic brightness inversion |
 | `--fill` | Crop media to fill the whole terminal without black bars |
 | `--once` | Play media or `text` once and exit |
 | `--player <NAME>` | Target MPRIS player for `echotype` |

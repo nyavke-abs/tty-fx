@@ -1,6 +1,6 @@
 pkgbase = tty-fx
-	pkgdesc = Terminal ASCII player for video, GIFs, scenes, audio visualizer, clock, text effects, and karaoke lyrics
-	pkgver = 0.1.1
+	pkgdesc = Terminal ASCII/Braille player for video, GIFs, scenes, audio, clock, and lyrics
+	pkgver = 0.2.0
 	pkgrel = 1
 	url = https://github.com/nyavke-abs/tty-fx
 	arch = x86_64
@@ -15,7 +15,7 @@ pkgbase = tty-fx
 	optdepends = libpulse: PulseAudio capture fallback for audio mode (parec)
 	optdepends = fontconfig: automatic system TrueType font lookup
 	options = !lto
-	source = tty-fx-0.1.1.tar.gz::https://github.com/nyavke-abs/tty-fx/archive/refs/tags/v0.1.1.tar.gz
-	sha256sums = d8cb8e89ae412284b192468e304bb67a256d9481ee34afa5e22dc7ecd93b1c52
+	source = tty-fx-0.2.0.tar.gz::https://github.com/nyavke-abs/tty-fx/archive/refs/tags/v0.2.0.tar.gz
+	sha256sums = SKIP
 
 pkgname = tty-fx

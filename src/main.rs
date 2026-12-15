@@ -1,4 +1,5 @@
 mod audio;
+mod auto;
 mod clock;
 mod config;
 mod echotype;
@@ -76,8 +77,12 @@ struct Cli {
     fps: Option<u32>,
 
     /// Invert brightness
-    #[arg(short, long)]
+    #[arg(short, long, overrides_with = "no_invert")]
     invert: bool,
+
+    /// Disable automatic brightness inversion
+    #[arg(long, overrides_with = "invert")]
+    no_invert: bool,
 
     /// Fill the whole terminal without black bars
     #[arg(long)]
@@ -186,19 +191,19 @@ fn run() -> Result<(), String> {
     }
 
     let cfg = config::load_config()?;
+    let term_theme = auto::detect_term_theme();
 
-    let palette = resolve_palette(&cli, &cfg)?;
-    let explicit_color = cli.color || cli.theme.is_some() || cli.gradient.is_some();
+    let explicit_palette = resolve_palette(&cli, &cfg)?;
     let no_color_env = env::var_os("NO_COLOR").is_some();
 
-    let mut color_enabled = if cli.mono {
-        false
-    } else if explicit_color {
-        true
+    let explicit_color: Option<bool> = if cli.mono {
+        Some(false)
+    } else if cli.color || cli.theme.is_some() || cli.gradient.is_some() {
+        Some(true)
     } else if no_color_env {
-        false
+        Some(false)
     } else {
-        cfg.color.unwrap_or(true)
+        cfg.color
     };
 
     let color_mode_cfg = match cli.color_mode.as_deref().or(cfg.color_mode.as_deref()) {
@@ -206,20 +211,26 @@ fn run() -> Result<(), String> {
         None => ColorMode::Auto,
     };
 
-    let mut charset = if let Some(custom) = cli.chars.or(cfg.chars) {
+    let explicit_charset: Option<Charset> = if let Some(custom) = cli.chars.or(cfg.chars) {
         let chars: Vec<char> = custom.chars().collect();
         if chars.len() < 2 {
             return Err("--chars requires at least 2 characters".to_string());
         }
-        Charset::Custom(chars)
+        Some(Charset::Custom(chars))
     } else if let Some(style) = cli.charset.or(cfg.charset) {
-        Charset::parse(&style)?
+        Some(Charset::parse(&style)?)
     } else {
-        Charset::Ascii
+        None
     };
 
     let fps = cli.fps.or(cfg.fps).unwrap_or(30).clamp(1, 120);
-    let mut invert = cli.invert || cfg.invert.unwrap_or(false);
+    let explicit_invert: Option<bool> = if cli.no_invert {
+        Some(false)
+    } else if cli.invert {
+        Some(true)
+    } else {
+        cfg.invert
+    };
     let fill = cli.fill || cfg.fill.unwrap_or(false);
     let looping = !cli.once;
 
@@ -230,6 +241,9 @@ fn run() -> Result<(), String> {
         .or(cfg.default)
         .unwrap_or_else(|| "fire".to_string());
 
+    let mode_color = explicit_color.unwrap_or(true);
+    let light_bg = term_theme.is_light();
+
     if first.eq_ignore_ascii_case("audio")
         || first.eq_ignore_ascii_case("cava")
         || first.eq_ignore_ascii_case("viz")
@@ -237,20 +251,22 @@ fn run() -> Result<(), String> {
         let audio_fps = cli.fps.or(cfg.fps).unwrap_or(60).clamp(1, 120);
         return audio::run(AudioOptions {
             source: cli.source,
-            color: color_enabled,
+            color: mode_color,
             color_mode: color_mode_cfg,
-            palette,
+            palette: explicit_palette,
             fps: audio_fps,
+            light_bg,
         });
     }
 
     if first.eq_ignore_ascii_case("clock") {
         return clock::run(ClockOptions {
-            color: color_enabled,
+            color: mode_color,
             color_mode: color_mode_cfg,
-            palette,
+            palette: explicit_palette,
             clean: cli.clean,
             font: cli.font.or(cfg.font),
+            light_bg,
         });
     }
 
@@ -264,13 +280,14 @@ fn run() -> Result<(), String> {
         };
         return textfx::run(TextFxOptions {
             args: cli.target[1..].to_vec(),
-            color: color_enabled,
+            color: mode_color,
             color_mode: color_mode_cfg,
-            palette,
+            palette: explicit_palette,
             fps,
             looping,
             big,
             font: cli.font.or(cfg.font),
+            light_bg,
         });
     }
 
@@ -284,34 +301,60 @@ fn run() -> Result<(), String> {
             input: rest,
             player: cli.player,
             speed_cps: cli.speed,
-            color: color_enabled,
+            color: mode_color,
             color_mode: color_mode_cfg,
-            palette,
+            palette: explicit_palette,
             clean: cli.clean,
             font: cli.font.or(cfg.font),
+            light_bg,
         });
     }
 
     let (cols0, rows0) = terminal::size().unwrap_or((80, 24));
-    let (pw0, ph0) = charset.pixel_size(cols0 as usize, rows0 as usize);
 
     enum Source {
         Scene(Scene),
         Media(Media),
     }
 
+    let mut color_enabled: bool;
+    let mut charset: Charset;
+    let mut invert: bool;
+    let mut auto_scene_palette: Option<Palette> = None;
+
     let mut source = if media::is_url(&first) || Path::new(&first).exists() {
-        let media = Media::open(
+        let open_charset = explicit_charset.as_ref().unwrap_or(&Charset::Blocks);
+        let (open_pw, open_ph) = open_charset.pixel_size(cols0 as usize, rows0 as usize);
+        let mut media = Media::open(
             &first,
-            pw0,
-            ph0,
+            open_pw,
+            open_ph,
             fps,
             fill,
-            charset.cell_aspect(),
+            open_charset.cell_aspect(),
             looping,
+            term_theme,
         )?;
+        let profile = media.profile()?;
+        let decision = auto::decide_media(
+            profile,
+            term_theme,
+            explicit_charset,
+            explicit_invert,
+            explicit_color,
+            explicit_palette.is_some(),
+        );
+        charset = decision.charset;
+        invert = decision.invert;
+        color_enabled = decision.color_enabled;
         Source::Media(media)
     } else if let Some(scene) = Scene::from_name(&first) {
+        charset = explicit_charset.unwrap_or(Charset::Ascii);
+        invert = explicit_invert.unwrap_or(false);
+        color_enabled = explicit_color.unwrap_or(true);
+        if light_bg && explicit_palette.is_none() {
+            auto_scene_palette = Some(auto::scene_light_palette(scene.name()));
+        }
         Source::Scene(scene)
     } else {
         return Err(format!(
@@ -319,6 +362,7 @@ fn run() -> Result<(), String> {
         ));
     };
 
+    let (pw0, ph0) = charset.pixel_size(cols0 as usize, rows0 as usize);
     let _guard = TerminalGuard::enter()?;
     let mut stdout = io::stdout().lock();
     let mut renderer = Renderer::new(cols0 as usize, rows0 as usize);
@@ -376,23 +420,33 @@ fn run() -> Result<(), String> {
                     KeyCode::Right => {
                         if let Source::Scene(ref mut s) = source {
                             *s = switch_scene(s.name(), 1);
+                            if light_bg && explicit_palette.is_none() {
+                                auto_scene_palette = Some(auto::scene_light_palette(s.name()));
+                            }
                             renderer.invalidate();
                         }
                     }
                     KeyCode::Left => {
                         if let Source::Scene(ref mut s) = source {
                             *s = switch_scene(s.name(), -1);
+                            if light_bg && explicit_palette.is_none() {
+                                auto_scene_palette = Some(auto::scene_light_palette(s.name()));
+                            }
                             renderer.invalidate();
                         }
                     }
                     KeyCode::Char(d @ '1'..='9') => {
                         if let Source::Scene(ref mut s) = source {
                             let idx = (d as u8 - b'1') as usize;
-                            if let Some(&name) = SCENE_NAMES.get(idx) {
-                                if let Some(next) = Scene::from_name(name) {
-                                    *s = next;
-                                    renderer.invalidate();
+                            if let Some(&name) = SCENE_NAMES.get(idx)
+                                && let Some(next) = Scene::from_name(name)
+                            {
+                                *s = next;
+                                if light_bg && explicit_palette.is_none() {
+                                    auto_scene_palette =
+                                        Some(auto::scene_light_palette(s.name()));
                                 }
+                                renderer.invalidate();
                             }
                         }
                     }
@@ -421,13 +475,14 @@ fn run() -> Result<(), String> {
                     let dt_secs = dt.as_secs_f32().clamp(0.001, 0.1);
                     scene.step(&mut scene_frame, dt_secs, charset.cell_aspect());
                 }
+                let active_palette = explicit_palette.as_ref().or(auto_scene_palette.as_ref());
                 renderer
                     .draw(
                         &mut stdout,
                         &scene_frame,
                         &charset,
                         resolved_color,
-                        palette.as_ref(),
+                        active_palette,
                         invert,
                     )
                     .map_err(|e| format!("output error: {e}"))?;
@@ -443,7 +498,7 @@ fn run() -> Result<(), String> {
                                     &frame,
                                     &charset,
                                     resolved_color,
-                                    palette.as_ref(),
+                                    explicit_palette.as_ref(),
                                     invert,
                                 )
                                 .map_err(|e| format!("output error: {e}"))?;
