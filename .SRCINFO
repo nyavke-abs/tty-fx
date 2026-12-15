@@ -16,6 +16,6 @@ pkgbase = tty-fx
 	optdepends = fontconfig: automatic system TrueType font lookup
 	options = !lto
 	source = tty-fx-0.2.0.tar.gz::https://github.com/nyavke-abs/tty-fx/archive/refs/tags/v0.2.0.tar.gz
-	sha256sums = SKIP
+	sha256sums = ce6e47ee92661b3fa37f007d002476eec3f633551d590b0378ea0de19f80522d
 
 pkgname = tty-fx
